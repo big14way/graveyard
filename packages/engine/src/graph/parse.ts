@@ -413,8 +413,7 @@ export function parseModule(file: string, text: string): ParsedModule {
     const mentionSpans = p.localName === undefined ? [] : (mentionsByLocal.get(p.localName) ?? []);
     const inside = (pos: number): boolean =>
       spans.some((s) => pos >= s.start && pos < s.end) || mentionSpans.some((s) => pos >= s.start && pos < s.end);
-    const locallyReferenced =
-      !from && p.localName !== undefined && (references.get(p.localName) ?? []).some((pos) => !inside(pos));
+    const locallyReferenced = !from && p.localName !== undefined && (references.get(p.localName) ?? []).some((pos) => !inside(pos));
 
     const firstNode = spans[0]?.node;
     let deadLines = 0;

@@ -69,16 +69,16 @@
   - [ ] 10.2 `POST /api/analyze` (validation, SHA lookup, cache check, enqueue) and `GET /api/jobs/:id`
     - _Requirements: 1.1, 1.2, 1.5, 1.6_
 
-- [ ] 11. Web: graveyard scene
-  - [ ] 11.1 Input page with cached example repos
+- [x] 11. Web: graveyard scene
+  - [x] 11.1 Input page with cached example repos
     - _Requirements: 1.1, 1.2_
-  - [ ] 11.2 PixiJS scene: plots per top-level directory, seeded stable layout, sprites per finding kind, faint uncertain ghosts
+  - [x] 11.2 PixiJS scene: plots per top-level directory, seeded stable layout, sprites per finding kind, faint uncertain ghosts
     - _Requirements: 6.1, 6.2, 6.4_
-  - [ ] 11.3 Evidence panel and summary bar
+  - [x] 11.3 Evidence panel and summary bar
     - _Requirements: 6.3, 6.5_
-  - [ ] 11.4 Keyboard navigation, screen-reader mirror list, reduced motion
+  - [x] 11.4 Keyboard navigation, screen-reader mirror list, reduced motion
     - _Requirements: 6.6, 6.7_
-  - [ ] 11.5 Boring mode table with sorting and JSON/CSV export
+  - [x] 11.5 Boring mode table with sorting and JSON/CSV export
     - _Requirements: 7.1, 7.2, 7.3_
 
 - [ ] 12. Exorcism

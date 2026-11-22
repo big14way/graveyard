@@ -27,9 +27,7 @@ describe("parseModule: exports", () => {
 
   it("records the local binding and span for `export { x as y }`", () => {
     const mod = parseModule("a.ts", "function x() {\n  return 1;\n}\n\nexport { x as y };");
-    expect(mod.exports).toEqual([
-      expect.objectContaining({ name: "y", localName: "x", line: 1, deadLines: 3, locallyReferenced: false }),
-    ]);
+    expect(mod.exports).toEqual([expect.objectContaining({ name: "y", localName: "x", line: 1, deadLines: 3, locallyReferenced: false })]);
   });
 
   it("maps aliased re-exports to the original name", () => {
@@ -76,16 +74,13 @@ describe("parseModule: exports", () => {
   });
 
   it("counts the doc comment in deadLines and reads @public and decorators", () => {
-    const mod = parseModule(
-      "a.ts",
-      "/**\n * Doc.\n * @public\n */\nexport function f() {}\n\n@Injectable()\nexport class S {}",
-    );
+    const mod = parseModule("a.ts", "/**\n * Doc.\n * @public\n */\nexport function f() {}\n\n@Injectable()\nexport class S {}");
     expect(mod.exports[0]).toMatchObject({ name: "f", line: 5, deadLines: 5, publicTag: true, decorated: false });
     expect(mod.exports[1]).toMatchObject({ name: "S", decorated: true, publicTag: false });
   });
 
   it("parses JSX in .tsx and .js files without errors", () => {
-    const tsx = parseModule("a.tsx", "export const A = () => <div className=\"x\">hi</div>;");
+    const tsx = parseModule("a.tsx", 'export const A = () => <div className="x">hi</div>;');
     expect(tsx.hasParseErrors).toBe(false);
     expect(tsx.exports.map((e) => e.name)).toEqual(["A"]);
     expect(parseModule("a.js", "export const A = () => <div />;").hasParseErrors).toBe(false);
@@ -110,7 +105,10 @@ describe("parseModule: exports", () => {
 
 describe("parseModule: imports", () => {
   it("uses the imported name, not the local alias", () => {
-    const mod = parseModule("a.ts", 'import bar, { a as b, type C } from "./x";\nimport * as ns from "./y";\nimport "./z";\nimport type D from "./w";');
+    const mod = parseModule(
+      "a.ts",
+      'import bar, { a as b, type C } from "./x";\nimport * as ns from "./y";\nimport "./z";\nimport type D from "./w";',
+    );
     expect(mod.imports).toEqual([
       { specifier: "./x", names: ["default", "a", "C"], kind: "static" },
       { specifier: "./y", names: "*", kind: "static" },
@@ -161,7 +159,10 @@ describe("parseModule: imports", () => {
   });
 
   it("finds JSDoc import types and triple-slash references", () => {
-    const mod = parseModule("a.js", '/// <reference path="./globals.d.ts" />\n/** @param {import("./types").Options} o */\nexport function f(o) { return o; }');
+    const mod = parseModule(
+      "a.js",
+      '/// <reference path="./globals.d.ts" />\n/** @param {import("./types").Options} o */\nexport function f(o) { return o; }',
+    );
     expect(mod.imports).toEqual(
       expect.arrayContaining([
         { specifier: "./types", names: "*", kind: "type" },

@@ -57,7 +57,10 @@ describe("history properties", () => {
           const total = [...perAuthor.values()].reduce((a, b) => a + b, 0);
           if (total < 20) continue;
           const top = Math.max(...perAuthor.values());
-          const owners = [...perAuthor].filter(([, n]) => n === top).map(([email]) => email).sort();
+          const owners = [...perAuthor]
+            .filter(([, n]) => n === top)
+            .map(([email]) => email)
+            .sort();
           const owner = owners[0] ?? "";
           const goneDays = (NOW.getTime() - (lastSeen.get(owner) ?? 0)) / DAY;
           if (top / total >= 0.8 && goneDays >= 180) expected.push(path);

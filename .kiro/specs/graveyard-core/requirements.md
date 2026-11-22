@@ -84,7 +84,7 @@ Graveyard analyses a JavaScript/TypeScript GitHub repository and renders its cod
 #### Acceptance Criteria
 
 1. THE SYSTEM SHALL render one sprite per finding: ghost, haunted house, cursed file (cursed tombstone) or grave.
-2. THE SYSTEM SHALL group sprites by top-level directory into graveyard plots labelled with the directory name.
+2. THE SYSTEM SHALL group sprites by top-level directory into graveyard plots labelled with the directory name, splitting a directory one level deeper WHEN it holds more than half of the findings.
 3. WHEN a user clicks a sprite THE SYSTEM SHALL open an evidence panel showing every field of that finding.
 4. THE SYSTEM SHALL render `uncertain` ghosts visibly fainter than `certain` ghosts.
 5. THE SYSTEM SHALL show a summary bar with the count of each finding kind and the total lines of dead code.

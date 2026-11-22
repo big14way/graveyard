@@ -4,7 +4,8 @@ import { parseLog, parseRename, readHistory } from "../../src/history/log.js";
 import { followRenames, lastModifiedByPath } from "../../src/history/paths.js";
 import { buildFixtureRepo } from "../fixtures/build.js";
 
-const record = (fields: string[], lines: string[] = []): string => `\x1e${fields.join("\x1f")}\n${lines.length > 0 ? `\n${lines.join("\n")}\n` : ""}`;
+const record = (fields: string[], lines: string[] = []): string =>
+  `\x1e${fields.join("\x1f")}\n${lines.length > 0 ? `\n${lines.join("\n")}\n` : ""}`;
 
 describe("parseLog", () => {
   it("parses commits with numstat lines", () => {
@@ -23,12 +24,21 @@ describe("parseLog", () => {
           { path: "src/b.ts", added: 0, deleted: 5 },
         ],
       },
-      { sha: "def456", email: "bob@example.com", name: "Bob", date: "2026-02-01T00:00:00.000Z", subject: "feat: add", files: [{ path: "README.md", added: 3, deleted: 0 }] },
+      {
+        sha: "def456",
+        email: "bob@example.com",
+        name: "Bob",
+        date: "2026-02-01T00:00:00.000Z",
+        subject: "feat: add",
+        files: [{ path: "README.md", added: 3, deleted: 0 }],
+      },
     ]);
   });
 
   it("treats binary files as zero lines and keeps commits without files", () => {
-    const text = record(["a1", "a@x.io", "A", "2026-01-01T00:00:00Z", "add logo"], ["-\t-\tlogo.png"]) + record(["b2", "a@x.io", "A", "2026-01-02T00:00:00Z", "empty"]);
+    const text =
+      record(["a1", "a@x.io", "A", "2026-01-01T00:00:00Z", "add logo"], ["-\t-\tlogo.png"]) +
+      record(["b2", "a@x.io", "A", "2026-01-02T00:00:00Z", "empty"]);
     const commits = parseLog(text);
     expect(commits[0]?.files).toEqual([{ path: "logo.png", added: 0, deleted: 0 }]);
     expect(commits[1]).toMatchObject({ sha: "b2", files: [] });
@@ -109,8 +119,19 @@ describe("readHistory", () => {
       files: { "src/old-name.ts": `${body}\n`, "README.md": "# hi\n" },
       commits: [
         { message: "feat: start", author: ann, date: "2025-01-10T12:00:00Z", changes: {} },
-        { message: "refactor: move", author: bob, date: "2025-02-10T12:00:00Z", changes: {}, renames: { "src/old-name.ts": "src/new-name.ts" } },
-        { message: "fix: tweak", author: bob, date: "2025-03-10T12:00:00Z", changes: { "src/new-name.ts": `${body}\nexport const extra = 1;\n` } },
+        {
+          message: "refactor: move",
+          author: bob,
+          date: "2025-02-10T12:00:00Z",
+          changes: {},
+          renames: { "src/old-name.ts": "src/new-name.ts" },
+        },
+        {
+          message: "fix: tweak",
+          author: bob,
+          date: "2025-03-10T12:00:00Z",
+          changes: { "src/new-name.ts": `${body}\nexport const extra = 1;\n` },
+        },
       ],
     });
     try {

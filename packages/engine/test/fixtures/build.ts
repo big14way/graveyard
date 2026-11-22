@@ -99,14 +99,10 @@ export async function buildFixtureRepo(spec: FixtureSpec): Promise<{ dir: string
           GIT_COMMITTER_DATE: commit.date,
         };
         const author = `${commit.author.name} <${commit.author.email}>`;
-        await execa(
-          "git",
-          ["commit", "-m", commit.message, "--author", author],
-          {
-            cwd: dir,
-            env,
-          },
-        );
+        await execa("git", ["commit", "-m", commit.message, "--author", author], {
+          cwd: dir,
+          env,
+        });
       }
     }
 

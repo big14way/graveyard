@@ -68,9 +68,7 @@ export async function analyze(opts: AnalyzeOptions): Promise<Result<AnalysisResu
       const commits = followRenames(history.value.commits);
       commitCount = commits.length;
       if (boundary.size > 0) {
-        warnings.push(
-          "this is a shallow clone: haunted houses are only reported for files created within the fetched history",
-        );
+        warnings.push("this is a shallow clone: haunted houses are only reported for files created within the fetched history");
       }
       const lastModified = lastModifiedByPath(commits);
       for (const ghost of ghosts.findings) {

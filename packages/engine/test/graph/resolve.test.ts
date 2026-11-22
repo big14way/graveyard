@@ -49,7 +49,9 @@ describe("createResolver", () => {
   it("resolves tsconfig paths and baseUrl, including an extended config", async () => {
     await withResolver(
       {
-        "tsconfig.base.json": JSON.stringify({ compilerOptions: { baseUrl: ".", paths: { "@lib/*": ["src/lib/*"], "@cfg": ["src/config.ts"] } } }),
+        "tsconfig.base.json": JSON.stringify({
+          compilerOptions: { baseUrl: ".", paths: { "@lib/*": ["src/lib/*"], "@cfg": ["src/config.ts"] } },
+        }),
         "tsconfig.json": '{\n  // comments are allowed\n  "extends": "./tsconfig.base.json",\n}',
         "src/lib/util.ts": "",
         "src/config.ts": "",

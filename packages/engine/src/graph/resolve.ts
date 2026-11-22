@@ -19,7 +19,8 @@ export type Resolver = (fromFile: string, specifier: string) => Resolution;
 
 const NONE: Resolution = { files: [] };
 const BUILTINS = new Set(builtinModules);
-const ASSET_EXT = /\.(css|scss|sass|less|styl|json|svg|png|jpe?g|gif|webp|avif|ico|woff2?|ttf|eot|md|mdx|txt|html|graphql|gql|wasm|vue|svelte|astro|ya?ml)$/i;
+const ASSET_EXT =
+  /\.(css|scss|sass|less|styl|json|svg|png|jpe?g|gif|webp|avif|ico|woff2?|ttf|eot|md|mdx|txt|html|graphql|gql|wasm|vue|svelte|astro|ya?ml)$/i;
 const ALIAS_PREFIX = /^(?:@\/|~\/|#\/|~(?=[\w-])|src\/)/;
 
 interface LoadedConfig {

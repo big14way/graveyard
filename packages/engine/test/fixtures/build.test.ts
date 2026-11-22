@@ -42,7 +42,10 @@ test("buildFixtureRepo creates commits with correct author and date", async () =
   try {
     // Check commit count - files are staged once, then one commit per entry in spec.commits
     const { stdout: logOutput } = await execa("git", ["-C", dir, "log", "--oneline"]);
-    const commits = logOutput.trim().split("\n").filter((l) => l.length > 0);
+    const commits = logOutput
+      .trim()
+      .split("\n")
+      .filter((l) => l.length > 0);
     expect(commits).toHaveLength(1); // One commit from spec.commits
 
     // Check author/date of last commit
@@ -82,7 +85,10 @@ test("buildFixtureRepo creates multiple commits", async () => {
   try {
     // Check commit count
     const { stdout: logOutput } = await execa("git", ["-C", dir, "log", "--oneline"]);
-    const commits = logOutput.trim().split("\n").filter((l) => l.length > 0);
+    const commits = logOutput
+      .trim()
+      .split("\n")
+      .filter((l) => l.length > 0);
     expect(commits).toHaveLength(2); // Two commits from spec.commits
   } finally {
     await cleanup();

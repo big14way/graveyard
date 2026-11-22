@@ -6,7 +6,13 @@ import type { Commit } from "../../src/history/log.js";
 const NOW = new Date("2026-06-01T00:00:00.000Z");
 const daysAgo = (days: number): string => new Date(NOW.getTime() - days * 86_400_000).toISOString();
 let counter = 0;
-const commit = (who: string, days: number, files: Record<string, number>, subject = "feat: work", email = `${who}@example.com`): Commit => ({
+const commit = (
+  who: string,
+  days: number,
+  files: Record<string, number>,
+  subject = "feat: work",
+  email = `${who}@example.com`,
+): Commit => ({
   sha: `sha${counter++}`,
   email,
   name: who,
@@ -20,7 +26,11 @@ describe("findHaunted (Requirement 3)", () => {
 
   it("reports a file whose dominant author has been gone for 180 days", () => {
     const findings = findHaunted(
-      [commit("ann", 400, { "a.ts": 90 }), commit("bob", 10, { "a.ts": 10 }), commit("Ann B.", 200, { "other.md": 1 }, "docs", "ANN@example.com")],
+      [
+        commit("ann", 400, { "a.ts": 90 }),
+        commit("bob", 10, { "a.ts": 10 }),
+        commit("Ann B.", 200, { "other.md": 1 }, "docs", "ANN@example.com"),
+      ],
       { now: NOW, currentFiles: files },
     );
     expect(findings).toEqual([
@@ -66,7 +76,9 @@ describe("findHaunted (Requirement 3)", () => {
 
 describe("findCursed (Requirement 4)", () => {
   it("classifies bug-fix subjects with the glossary pattern", () => {
-    expect(["fix: x", "Fixes #12", "fixed typo", "BUG in parser", "hotfix!", 'Revert "feat"', "regression test"].every(isBugFix)).toBe(true);
+    expect(["fix: x", "Fixes #12", "fixed typo", "BUG in parser", "hotfix!", 'Revert "feat"', "regression test"].every(isBugFix)).toBe(
+      true,
+    );
     expect(["prefix: rename", "feat: fixture loader", "debugging", "bugfix"].some(isBugFix)).toBe(false);
   });
 
@@ -93,12 +105,20 @@ describe("findCursed (Requirement 4)", () => {
     expect(findCursed([...hot.slice(1), ...quiet], { now: NOW, currentFiles })).toEqual([]);
     // Three fixes but outside the top 10%.
     const busier = Array.from({ length: 5 }, (_, i) => commit("ann", 9 + i, { "busy.ts": 1 }));
-    expect(findCursed([...hot, ...busier, ...quiet.slice(1)], { now: NOW, currentFiles: new Set([...currentFiles, "busy.ts"]) })).toEqual([]);
+    expect(findCursed([...hot, ...busier, ...quiet.slice(1)], { now: NOW, currentFiles: new Set([...currentFiles, "busy.ts"]) })).toEqual(
+      [],
+    );
   });
 
   it("includes every file tied at the threshold and counts a commit once per file", () => {
     const fixes = (path: string): Commit[] => [1, 2, 3].map((d) => commit("ann", d, { [path]: 1 }, `fix ${path} ${d}`));
-    const dup: Commit = { ...commit("ann", 4, { "a.ts": 1 }, "fix dup"), files: [{ path: "x.ts", added: 1, deleted: 0 }, { path: "x.ts", added: 2, deleted: 0 }] };
+    const dup: Commit = {
+      ...commit("ann", 4, { "a.ts": 1 }, "fix dup"),
+      files: [
+        { path: "x.ts", added: 1, deleted: 0 },
+        { path: "x.ts", added: 2, deleted: 0 },
+      ],
+    };
     const findings = findCursed([...fixes("a.ts"), ...fixes("b.ts"), dup], { now: NOW, currentFiles: new Set(["a.ts", "b.ts", "x.ts"]) });
     expect(findings.map((f) => [f.path, f.changeCount])).toEqual([
       ["a.ts", 3],

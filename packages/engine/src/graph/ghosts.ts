@@ -194,10 +194,7 @@ export function findGhosts(dir: string, files: readonly string[], opts: FindGhos
     for (const variant of variants) {
       const bases = new Set([sourceDir === "." ? "" : sourceDir, pkgDir, ""]);
       for (const base of bases) {
-        const hits = [
-          index.lookup(base === "" ? variant : `${base}/${variant}`),
-          ...mapTargetToSource(base, variant, index),
-        ];
+        const hits = [index.lookup(base === "" ? variant : `${base}/${variant}`), ...mapTargetToSource(base, variant, index)];
         for (const hit of hits) {
           if (hit !== undefined && hit !== source && !mentioned.has(hit)) mentioned.set(hit, source);
         }
@@ -232,7 +229,10 @@ export function findGhosts(dir: string, files: readonly string[], opts: FindGhos
       if (!e.from) continue;
       const resolution = resolve(file, e.from.specifier);
       noteOpaque(resolution.opaquePackage);
-      named.set(e.name, resolution.files.filter((t) => t !== file));
+      named.set(
+        e.name,
+        resolution.files.filter((t) => t !== file),
+      );
       for (const target of resolution.files) link(file, target);
     }
     if (named.size > 0) namedTargets.set(file, named);
@@ -344,9 +344,7 @@ export function findGhosts(dir: string, files: readonly string[], opts: FindGhos
   for (const file of index.list) {
     const mod = modules.get(file);
     const reason =
-      entryReason(file, packages) ??
-      (mod?.generated ? "generated file" : undefined) ??
-      (mod?.shebang ? "executable script" : undefined);
+      entryReason(file, packages) ?? (mod?.generated ? "generated file" : undefined) ?? (mod?.shebang ? "executable script" : undefined);
     if (reason !== undefined) {
       entries.set(file, reason);
       markAll(file);
@@ -404,7 +402,9 @@ export function findGhosts(dir: string, files: readonly string[], opts: FindGhos
       const pathDir = inScope(pathDirs, file);
       const doubt =
         sharedDoubt(file) ??
-        (pathDir !== undefined ? `${pathDir} passes this directory around as a path, so its files may be loaded by convention` : undefined) ??
+        (pathDir !== undefined
+          ? `${pathDir} passes this directory around as a path, so its files may be loaded by convention`
+          : undefined) ??
         (autoload !== undefined ? `${autoload} can load files by convention` : undefined) ??
         (!pkg || !understood.has(pkg.dir)
           ? "Graveyard found no entry point for this package, so its files may be run directly"
@@ -472,4 +472,3 @@ export function findGhosts(dir: string, files: readonly string[], opts: FindGhos
   );
   return { findings, warnings };
 }
-

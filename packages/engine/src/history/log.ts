@@ -96,11 +96,13 @@ export function parseLog(text: string): Commit[] {
 export async function readHistory(dir: string): Promise<Result<History, AnalyzeError>> {
   const commits: Commit[] = [];
   try {
-    const subprocess = execa(
-      "git",
-      ["-c", "core.quotepath=off", "log", "--no-merges", "--numstat", "-M", LOG_FORMAT],
-      { cwd: dir, buffer: false, stdout: "pipe", stderr: "pipe", encoding: "utf8" },
-    );
+    const subprocess = execa("git", ["-c", "core.quotepath=off", "log", "--no-merges", "--numstat", "-M", LOG_FORMAT], {
+      cwd: dir,
+      buffer: false,
+      stdout: "pipe",
+      stderr: "pipe",
+      encoding: "utf8",
+    });
     let pending = "";
     const flush = (final: boolean): void => {
       const records = pending.split(RECORD);

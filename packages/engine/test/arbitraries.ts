@@ -34,42 +34,39 @@ export const arbModuleGraph = (): fc.Arbitrary<{
   usedExports: Record<string, string[]>;
   entries: string[];
 }> => {
-  return fc
-    .integer({ min: 1, max: 15 })
-    .chain((numModules) => {
-      // Generate module paths
-      const modulePaths: string[] = [];
-      for (let i = 0; i < numModules; i++) {
-        modulePaths.push(`src/m${i}.ts`);
-      }
+  return fc.integer({ min: 1, max: 15 }).chain((numModules) => {
+    // Generate module paths
+    const modulePaths: string[] = [];
+    for (let i = 0; i < numModules; i++) {
+      modulePaths.push(`src/m${i}.ts`);
+    }
 
-      // Generate exports for each module: 0-4 exports named m{i}_e{j}
-      const modulesExportsArb = fc.record(
-        Object.fromEntries(
-          modulePaths.map((path, moduleIndex) => {
-            const exportCountArb = fc.integer({ min: 0, max: 4 });
-            return [
-              path,
-              exportCountArb.map((count) => {
-                const exports: string[] = [];
-                for (let e = 0; e < count; e++) {
-                  exports.push(`m${moduleIndex}_e${e}`);
-                }
-                return exports;
-              }),
-            ];
-          }),
-        ),
-      );
+    // Generate exports for each module: 0-4 exports named m{i}_e{j}
+    const modulesExportsArb = fc.record(
+      Object.fromEntries(
+        modulePaths.map((path, moduleIndex) => {
+          const exportCountArb = fc.integer({ min: 0, max: 4 });
+          return [
+            path,
+            exportCountArb.map((count) => {
+              const exports: string[] = [];
+              for (let e = 0; e < count; e++) {
+                exports.push(`m${moduleIndex}_e${e}`);
+              }
+              return exports;
+            }),
+          ];
+        }),
+      ),
+    );
 
-      // Generate entries: non-empty subset of module paths
-      const entriesArb = fc
-        .subarray(modulePaths, { minLength: 1, maxLength: modulePaths.length })
-        .map((subset) => subset.sort());
+    // Generate entries: non-empty subset of module paths
+    const entriesArb = fc.subarray(modulePaths, { minLength: 1, maxLength: modulePaths.length }).map((subset) => subset.sort());
 
-      // Generate import specs: for each source, which targets and which exports
-      // Only generate when numModules >= 2 (otherwise no valid imports possible)
-      const importSpecsArb = numModules >= 2
+    // Generate import specs: for each source, which targets and which exports
+    // Only generate when numModules >= 2 (otherwise no valid imports possible)
+    const importSpecsArb =
+      numModules >= 2
         ? fc
             .array(
               fc.record({
@@ -94,45 +91,41 @@ export const arbModuleGraph = (): fc.Arbitrary<{
             })
         : fc.constant<ImportSpec[]>([]);
 
-      return fc.tuple(modulesExportsArb, entriesArb, importSpecsArb).map(([exports, entries, importSpecs]) => {
-        const modules: Record<string, { exports: string[]; imports: Record<string, string[]> }> = {};
-        const usedExports: Record<string, string[]> = {};
+    return fc.tuple(modulesExportsArb, entriesArb, importSpecsArb).map(([exports, entries, importSpecs]) => {
+      const modules: Record<string, { exports: string[]; imports: Record<string, string[]> }> = {};
+      const usedExports: Record<string, string[]> = {};
 
-        // Initialize modules with exports
-        for (const path of modulePaths) {
-          modules[path] = {
-            exports: exports[path] ?? [],
-            imports: {},
-          };
-          usedExports[path] = [];
-        }
+      // Initialize modules with exports
+      for (const path of modulePaths) {
+        modules[path] = {
+          exports: exports[path] ?? [],
+          imports: {},
+        };
+        usedExports[path] = [];
+      }
 
-        // Apply import specs - only include exports that actually exist
-        for (const spec of importSpecs) {
-          const sourcePath = modulePaths[spec.sourceIdx];
-          const targetPath = modulePaths[spec.targetIdx];
-          const targetExports = modules[targetPath].exports;
+      // Apply import specs - only include exports that actually exist
+      for (const spec of importSpecs) {
+        const sourcePath = modulePaths[spec.sourceIdx];
+        const targetPath = modulePaths[spec.targetIdx];
+        const targetExports = modules[targetPath].exports;
 
-          if (targetExports.length === 0) continue;
+        if (targetExports.length === 0) continue;
 
-          // Filter export indices to only those that exist, and deduplicate
-          const validExports = [...new Set(
-            spec.exportIndices
-              .filter((idx) => idx < targetExports.length)
-              .map((idx) => targetExports[idx])
-          )];
+        // Filter export indices to only those that exist, and deduplicate
+        const validExports = [...new Set(spec.exportIndices.filter((idx) => idx < targetExports.length).map((idx) => targetExports[idx]))];
 
-          if (validExports.length === 0) continue;
+        if (validExports.length === 0) continue;
 
-          // Convert target path to relative specifier "./mX"
-          const targetSpec = `./m${spec.targetIdx}`;
-          modules[sourcePath].imports[targetSpec] = validExports;
-          usedExports[targetPath] = [...new Set([...usedExports[targetPath], ...validExports])];
-        }
+        // Convert target path to relative specifier "./mX"
+        const targetSpec = `./m${spec.targetIdx}`;
+        modules[sourcePath].imports[targetSpec] = validExports;
+        usedExports[targetPath] = [...new Set([...usedExports[targetPath], ...validExports])];
+      }
 
-        return { modules, usedExports, entries };
-      });
+      return { modules, usedExports, entries };
     });
+  });
 };
 
 export const toFiles = (graph: {
@@ -173,14 +166,14 @@ export const toFiles = (graph: {
       bodyLines.push(`void [${importedNames.join(", ")}];`);
     }
 
-    files[p] = [importLines.join("\n"), bodyLines.join("\n")]
-      .filter((l) => l.length > 0)
-      .join("\n\n");
+    files[p] = [importLines.join("\n"), bodyLines.join("\n")].filter((l) => l.length > 0).join("\n\n");
   }
   return files;
 };
 
-export const arbHistory = (now: Date): fc.Arbitrary<
+export const arbHistory = (
+  now: Date,
+): fc.Arbitrary<
   Array<{
     message: string;
     author: { name: string; email: string };
@@ -189,15 +182,10 @@ export const arbHistory = (now: Date): fc.Arbitrary<
   }>
 > => {
   // Authors pool: a0..a5 with emails a{i}@example.com
-  const authorsArb = fc
-    .tuple(
-      fc.integer({ min: 0, max: 5 }),
-      fc.integer({ min: 0, max: 5 }),
-    )
-    .map(([nameIdx, emailIdx]) => ({
-      name: `a${nameIdx}`,
-      email: `a${emailIdx}@example.com`,
-    }));
+  const authorsArb = fc.tuple(fc.integer({ min: 0, max: 5 }), fc.integer({ min: 0, max: 5 })).map(([nameIdx, emailIdx]) => ({
+    name: `a${nameIdx}`,
+    email: `a${emailIdx}@example.com`,
+  }));
 
   // File paths pool: src/f0.ts..src/f9.ts
   const filePathsArb = fc.integer({ min: 0, max: 9 }).map((i) => `src/f${i}.ts`);

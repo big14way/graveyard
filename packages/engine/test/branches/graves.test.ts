@@ -47,14 +47,23 @@ describe("findGraves (Requirement 5)", () => {
     ]);
     expect(result.warnings).toEqual([]);
     expect(result.branchesChecked).toBe(5);
-    expect(calls.sort()).toEqual(["main...exactly-90", "main...feature/fresh", "main...feature/old", "main...just-89", "main...merged-long-ago"]);
+    expect(calls.sort()).toEqual([
+      "main...exactly-90",
+      "main...feature/fresh",
+      "main...feature/old",
+      "main...just-89",
+      "main...merged-long-ago",
+    ]);
   });
 
   it("skips graves with a warning when the rate limit is hit, without throwing (5.4)", async () => {
     const duringCompare = await run(fakeClient({ a: branch(1, 300), b: new RateLimitError(), c: branch(1, 300) }));
     expect(duringCompare).toEqual({ findings: [], warnings: ["graves skipped: GitHub rate limit reached"], branchesChecked: 0 });
 
-    const duringList = await run({ listBranches: () => Promise.reject(new RateLimitError()), compare: () => Promise.reject(new Error("unused")) });
+    const duringList = await run({
+      listBranches: () => Promise.reject(new RateLimitError()),
+      compare: () => Promise.reject(new Error("unused")),
+    });
     expect(duringList.warnings).toEqual(["graves skipped: GitHub rate limit reached"]);
   });
 
@@ -66,7 +75,10 @@ describe("findGraves (Requirement 5)", () => {
   });
 
   it("reports a listing failure as a warning", async () => {
-    const result = await run({ listBranches: () => Promise.reject(new Error("Not Found\ndetails")), compare: () => Promise.reject(new Error("unused")) });
+    const result = await run({
+      listBranches: () => Promise.reject(new Error("Not Found\ndetails")),
+      compare: () => Promise.reject(new Error("unused")),
+    });
     expect(result).toEqual({ findings: [], warnings: ["graves skipped: could not list branches (Not Found)"], branchesChecked: 0 });
   });
 
@@ -80,7 +92,11 @@ describe("findGraves (Requirement 5)", () => {
 });
 
 describe("rethrowRateLimit", () => {
-  const http = (status: number, message: string, remaining?: string) => ({ status, message, response: { headers: { "x-ratelimit-remaining": remaining } } });
+  const http = (status: number, message: string, remaining?: string) => ({
+    status,
+    message,
+    response: { headers: { "x-ratelimit-remaining": remaining } },
+  });
   it("recognises primary and secondary rate limits", () => {
     expect(() => rethrowRateLimit(http(403, "API rate limit exceeded", "0"))).toThrow(RateLimitError);
     expect(() => rethrowRateLimit(http(403, "You have exceeded a secondary rate limit", "41"))).toThrow(RateLimitError);

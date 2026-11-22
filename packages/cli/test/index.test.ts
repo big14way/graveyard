@@ -57,7 +57,11 @@ describe("graveyard analyze", () => {
       expect(out.join("")).toBe(
         `acme/demo: 1 ghost (1 dead line), 0 haunted houses, 0 cursed files, 0 graves. Findings written to ${join(repo.dir, "result.json")}\n`,
       );
-      const written = JSON.parse(await readFile(join(repo.dir, "result.json"), "utf8")) as { repo: string; sha: string; findings: Array<{ symbol?: string }> };
+      const written = JSON.parse(await readFile(join(repo.dir, "result.json"), "utf8")) as {
+        repo: string;
+        sha: string;
+        findings: Array<{ symbol?: string }>;
+      };
       expect(written.repo).toBe("acme/demo");
       expect(written.sha).toMatch(/^[0-9a-f]{40}$/);
       expect(written.findings.map((f) => f.symbol)).toEqual(["unused"]);

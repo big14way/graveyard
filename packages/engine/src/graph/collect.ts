@@ -37,9 +37,7 @@ export const OUTPUT_DIRS = ["dist", "build", "out", "coverage", "vendor", "story
 
 export const EXCLUDE_GLOBS: string[] = EXCLUDED_DIRS.map((d) => `**/${d}/**`);
 
-export type CollectError =
-  | { kind: "too-large"; message: string }
-  | { kind: "no-js-ts"; message: string };
+export type CollectError = { kind: "too-large"; message: string } | { kind: "no-js-ts"; message: string };
 
 /**
  * Collect the JS/TS source files of a checkout as sorted, repo-relative posix paths.
@@ -60,8 +58,7 @@ export async function collectSourceFiles(dir: string): Promise<Result<string[], 
   if (found.length === 0) {
     return err({
       kind: "no-js-ts",
-      message:
-        "No JavaScript or TypeScript source files were found. Graveyard only supports JavaScript and TypeScript repositories.",
+      message: "No JavaScript or TypeScript source files were found. Graveyard only supports JavaScript and TypeScript repositories.",
     });
   }
   if (found.length > MAX_SOURCE_FILES) {

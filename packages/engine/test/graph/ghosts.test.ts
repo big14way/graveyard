@@ -34,7 +34,8 @@ describe("findGhosts: dead exports", () => {
           'import * as all from "./whole";',
           "void [Thing, renamed, all]; let t: T; void t;",
         ].join("\n"),
-        "src/lib.ts": "export default function Named() {}\nexport const a = 1;\nexport const b = 2;\nexport type T = 1;\nexport type U = 2;",
+        "src/lib.ts":
+          "export default function Named() {}\nexport const a = 1;\nexport const b = 2;\nexport type T = 1;\nexport type U = 2;",
         "src/whole.ts": "export const x = 1;\nexport const y = 2;",
       }),
     ).toEqual(["src/lib.ts#b certain", "src/lib.ts#U certain"]);
@@ -55,7 +56,8 @@ describe("findGhosts: dead exports", () => {
       await ghostsOf({
         "package.json": app,
         "src/main.ts": 'import { run } from "./lib";\nrun();',
-        "src/lib.ts": "export const LIMIT = 5;\nexport interface Options { n: number }\nexport function run(o: Options = { n: LIMIT }) { return o; }",
+        "src/lib.ts":
+          "export const LIMIT = 5;\nexport interface Options { n: number }\nexport function run(o: Options = { n: LIMIT }) { return o; }",
       }),
     ).toEqual([]);
   });
@@ -88,7 +90,8 @@ describe("findGhosts: dead exports", () => {
     expect(
       await ghostsOf({
         "package.json": app,
-        "src/main.ts": 'const lazy = () => import("./lazy");\nconst legacy = require("./legacy");\ntype O = import("./types").Options;\nlet o: O; void [lazy, legacy, o];',
+        "src/main.ts":
+          'const lazy = () => import("./lazy");\nconst legacy = require("./legacy");\ntype O = import("./types").Options;\nlet o: O; void [lazy, legacy, o];',
         "src/lazy.ts": "export const a = 1;\nexport default 2;",
         "src/legacy.ts": "export const b = 1;",
         "src/types.ts": "export interface Options {}\nexport interface Other {}",
@@ -158,7 +161,12 @@ describe("findGhosts: unused files", () => {
   it("never reports entry points or their exports (Requirement 2.4)", async () => {
     expect(
       await ghostsOf({
-        "package.json": JSON.stringify({ name: "pkg", main: "dist/index.js", bin: { tool: "./dist/cli.js" }, dependencies: { next: "15" } }),
+        "package.json": JSON.stringify({
+          name: "pkg",
+          main: "dist/index.js",
+          bin: { tool: "./dist/cli.js" },
+          dependencies: { next: "15" },
+        }),
         "src/index.ts": "export const api = 1;",
         "src/cli.ts": "#!/usr/bin/env node\nexport const run = 1;",
         "src/thing.test.ts": "export const helper = 1;",
@@ -288,11 +296,17 @@ describe("findGhosts: confidence downgrades (Requirement 2.5)", () => {
     expect(
       await ghostsOf({
         ...base,
-        "src/main.ts": 'import path from "node:path";\nimport { a } from "./lib";\nimport { b } from "./commands/used";\nloadAll(path.join(__dirname, "commands"));\nvoid [a, b];',
+        "src/main.ts":
+          'import path from "node:path";\nimport { a } from "./lib";\nimport { b } from "./commands/used";\nloadAll(path.join(__dirname, "commands"));\nvoid [a, b];',
         "src/commands/deploy.ts": "export const run = 1;",
         "src/commands/used.ts": "export const b = 1;\nexport const extra = 2;",
       }),
-    ).toEqual(["src/commands/deploy.ts uncertain", "src/commands/used.ts#extra certain", "src/lib.ts#dead certain", "src/orphan.ts certain"]);
+    ).toEqual([
+      "src/commands/deploy.ts uncertain",
+      "src/commands/used.ts#extra certain",
+      "src/lib.ts#dead certain",
+      "src/orphan.ts certain",
+    ]);
   });
 
   it("downgrades a symbol whose name appears as a string, and decorated classes", async () => {
@@ -309,7 +323,7 @@ describe("findGhosts: confidence downgrades (Requirement 2.5)", () => {
     const { findings } = await analyseGhosts({
       "package.json": app,
       "serverless.yml": "functions:\n  hello:\n    handler: src/handlers/hello.main\n",
-      "Dockerfile": 'CMD ["node", "dist/jobs/nightly.js"]',
+      Dockerfile: 'CMD ["node", "dist/jobs/nightly.js"]',
       "src/main.ts": 'export const entities = ["src/**/*.entity.ts"];',
       "src/handlers/hello.ts": "export const main = 1;",
       "src/jobs/nightly.ts": "export const run = 1;",
@@ -321,7 +335,11 @@ describe("findGhosts: confidence downgrades (Requirement 2.5)", () => {
     expect(findings.map((f) => [f.path, f.confidence, f.reason])).toEqual([
       ["src/handlers/hello.ts", "uncertain", "No module imports this file, but its path is mentioned in serverless.yml."],
       ["src/jobs/nightly.ts", "uncertain", "No module imports this file, but its path is mentioned in Dockerfile."],
-      ["src/no-exports.ts", "uncertain", "No module imports this file, but it exports nothing, so it may be a script that is run directly."],
+      [
+        "src/no-exports.ts",
+        "uncertain",
+        "No module imports this file, but it exports nothing, so it may be a script that is run directly.",
+      ],
       ["src/plain.ts", "certain", "No module imports this file and it matches no entry-point rule."],
       ["src/server.ts", "uncertain", "No module imports this file, but its name suggests it is started directly."],
       ["src/user.entity.ts", "uncertain", "No module imports this file, but src/main.ts loads *.entity.* files by pattern."],
@@ -366,8 +384,6 @@ describe("findGhosts: confidence downgrades (Requirement 2.5)", () => {
       "src/alone-broken.ts": "export const = ;",
     });
     expect(findings).toEqual([]);
-    expect(warnings).toEqual([
-      "2 files could not be parsed (src/alone-broken.ts, src/broken.ts); their exports are treated as used.",
-    ]);
+    expect(warnings).toEqual(["2 files could not be parsed (src/alone-broken.ts, src/broken.ts); their exports are treated as used."]);
   });
 });

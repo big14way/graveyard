@@ -93,10 +93,7 @@ describe("entryReason", () => {
   });
 
   it("knows other file-system routers", () => {
-    const got = reasons(
-      ["src/routes/+page.ts", "src/hooks.server.ts", "src/lib/x.ts"],
-      [pkg("", { deps: new Set(["@sveltejs/kit"]) })],
-    );
+    const got = reasons(["src/routes/+page.ts", "src/hooks.server.ts", "src/lib/x.ts"], [pkg("", { deps: new Set(["@sveltejs/kit"]) })]);
     expect(got["src/routes/+page.ts"]).toBe("SvelteKit convention file");
     expect(got["src/hooks.server.ts"]).toBe("SvelteKit convention file");
     expect(got["src/lib/x.ts"]).toBeUndefined();

@@ -8,9 +8,11 @@
   },
   "scripts": {
     "lint": "eslint . --cache",
-    "typecheck": "tsc -b",
+    "typecheck": "tsc -b && pnpm --filter @graveyard/web typecheck",
     "test": "vitest run",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "examples": "node scripts/build-examples.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

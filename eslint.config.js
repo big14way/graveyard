@@ -5,7 +5,13 @@ import typescriptParser from "@typescript-eslint/parser";
 export default [
   js.configs.recommended,
   {
-    ignores: ["**/dist/**", "**/node_modules/**", "**/.next/**", "**/coverage/**"],
+    ignores: ["**/dist/**", "**/node_modules/**", "**/.next/**", "**/coverage/**", "**/next-env.d.ts"],
+  },
+  {
+    files: ["**/*.mjs", "**/*.js"],
+    languageOptions: {
+      globals: { process: "readonly", console: "readonly", URL: "readonly" },
+    },
   },
   {
     files: ["**/*.ts", "**/*.tsx"],
@@ -14,6 +20,7 @@ export default [
       parserOptions: {
         ecmaVersion: 2022,
         sourceType: "module",
+        ecmaFeatures: { jsx: true },
       },
       globals: {
         process: "readonly",
@@ -40,6 +47,8 @@ export default [
     },
     rules: {
       ...typescript.configs.recommended.rules,
+      // TypeScript itself reports undefined names, and knows the DOM and Node globals.
+      "no-undef": "off",
     },
   },
 ];

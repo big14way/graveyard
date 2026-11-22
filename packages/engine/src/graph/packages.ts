@@ -115,12 +115,7 @@ const ENTRY_FIELDS = [
   "jsnext:main",
 ] as const;
 
-const DEP_FIELDS = [
-  "dependencies",
-  "devDependencies",
-  "peerDependencies",
-  "optionalDependencies",
-] as const;
+const DEP_FIELDS = ["dependencies", "devDependencies", "peerDependencies", "optionalDependencies"] as const;
 
 function collectStrings(value: unknown, out: string[]): void {
   if (typeof value === "string") out.push(value);

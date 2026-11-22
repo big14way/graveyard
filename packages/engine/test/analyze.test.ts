@@ -87,7 +87,13 @@ describe("analyze", () => {
             deadLines: 1,
           },
           { kind: "haunted", path: "src/legacy.js", owner: "Ann", ownerShare: 1, ownerLastCommit: daysAgo(400), totalLines: 34 },
-          { kind: "cursed", path: "src/hot.js", changeCount: 4, bugFixCount: 3, recentFixes: ["hotfix: third time", "fix: again", "fix: off by one"] },
+          {
+            kind: "cursed",
+            path: "src/hot.js",
+            changeCount: 4,
+            bugFixCount: 3,
+            recentFixes: ["hotfix: third time", "fix: again", "fix: off by one"],
+          },
           { kind: "grave", branch: "old-idea", lastCommit: daysAgo(120), lastAuthor: "Ann", behindBy: 31 },
         ],
         summary: { ghosts: 2, haunted: 1, cursed: 1, graves: 1, deadLines: 4 },
@@ -129,7 +135,10 @@ describe("analyze", () => {
 
   it("rejects malformed repository names and unsupported repositories", async () => {
     const invalid = await analyze({ dir: "/tmp", repo: "not a repo", sha: "x" });
-    expect(invalid).toEqual({ ok: false, error: { kind: "invalid-repo", message: '"not a repo" is not a repository. Expected the form owner/name.' } });
+    expect(invalid).toEqual({
+      ok: false,
+      error: { kind: "invalid-repo", message: '"not a repo" is not a repository. Expected the form owner/name.' },
+    });
 
     const repo = await tempRepo({ "main.py": "print(1)\n" });
     try {

@@ -1,0 +1,8 @@
+pnpm-lock.yaml
+dist
+.next
+coverage
+.kiro
+.kiro-runs
+next-env.d.ts
+apps/web/src/data/examples/*.json

@@ -80,9 +80,7 @@ test("arbHistory produces sorted commits", () => {
   const now = new Date();
   const commits = fc.sample(arbHistory(now), { numRuns: 10 })[0];
   for (let i = 1; i < commits.length; i++) {
-    expect(new Date(commits[i].date).getTime()).toBeGreaterThanOrEqual(
-      new Date(commits[i - 1].date).getTime()
-    );
+    expect(new Date(commits[i].date).getTime()).toBeGreaterThanOrEqual(new Date(commits[i - 1].date).getTime());
   }
 });
 
