@@ -1,8 +1,21 @@
 {
   "name": "@graveyard/action",
   "version": "0.1.0",
+  "description": "GitHub Action: comment on pull requests that add dead code or touch bug-prone files.",
   "type": "module",
+  "private": true,
   "scripts": {
+    "build": "tsc -b",
+    "bundle": "esbuild src/main.ts --bundle --platform=node --target=node20 --format=cjs --outfile=bundle/index.cjs --minify --legal-comments=none --log-level=warning",
     "test": "vitest run"
+  },
+  "dependencies": {
+    "@graveyard/engine": "workspace:*",
+    "@octokit/rest": "^22.0.1",
+    "execa": "^10.2.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "esbuild": "^0.25.0"
   }
 }

@@ -1,0 +1,21 @@
+name: Graveyard
+description: Comment on pull requests that add dead code or touch files that keep needing bug fixes.
+author: Godswill Idolor
+branding:
+  icon: moon
+  color: purple
+inputs:
+  github-token:
+    description: Token used to write the pull request comment. Needs `pull-requests: write`.
+    default: ${{ github.token }}
+  fail-on-new-ghosts:
+    description: Set to "true" to fail the job when the pull request adds dead code.
+    default: "false"
+outputs:
+  new-ghosts:
+    description: Number of ghosts the pull request adds.
+  cursed-touched:
+    description: Number of cursed files the pull request modifies.
+runs:
+  using: node24
+  main: packages/action/bundle/index.cjs

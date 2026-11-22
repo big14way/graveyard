@@ -91,7 +91,7 @@
   - [ ] 12.4 Fork, branch, commit, draft PR, poll checks, mark ready or report failure
     - _Requirements: 8.3, 8.4, 8.5_
 
-- [ ] 13. GitHub Action
+- [x] 13. GitHub Action
   - Diff ghosts between base and head, flag touched cursed files, upsert one marked comment
   - _Requirements: 9.2, 9.3, 9.4, 9.5_
 

@@ -15,6 +15,37 @@
 
 Prefer a spreadsheet? **Boring mode** shows the same findings as a sortable table with JSON/CSV export.
 
+## Use it
+
+**In the browser.** Paste a repository on the home page, or open one of the saved examples.
+
+**From the command line.** In a checkout of your repository:
+
+```sh
+graveyard analyze . --out graveyard.json
+```
+
+Set `GITHUB_TOKEN` to include abandoned branches.
+
+**On every pull request.** Graveyard comments once, and keeps that comment up to date, when a pull request adds dead code or changes a cursed file:
+
+```yaml
+# .github/workflows/graveyard.yml
+name: Graveyard
+on: pull_request
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  graveyard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # full history, needed to find cursed files
+      - uses: big14way/graveyard@main
+```
+
 ## Accuracy
 
 Graveyard only offers to delete what it marks `certain`. On a seeded sample of 123 `certain` ghosts from six pinned public repositories, **123 were really dead (100% precision)**. The sample, the evidence for every row and the method are in [docs/accuracy.md](docs/accuracy.md), and `pnpm bench:accuracy` reproduces it.

@@ -5,7 +5,7 @@ import typescriptParser from "@typescript-eslint/parser";
 export default [
   js.configs.recommended,
   {
-    ignores: ["**/dist/**", "**/node_modules/**", "**/.next/**", "**/coverage/**", "**/next-env.d.ts"],
+    ignores: ["**/dist/**", "**/node_modules/**", "**/.next/**", "**/coverage/**", "**/next-env.d.ts", "packages/action/bundle/**"],
   },
   {
     files: ["**/*.mjs", "**/*.js"],
