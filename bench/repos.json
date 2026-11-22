@@ -1,0 +1,26 @@
+[
+  {
+    "slug": "excalidraw/excalidraw",
+    "sha": "9c2e462ec23e54c4cf0493328840d6a27191c674"
+  },
+  {
+    "slug": "documenso/documenso",
+    "sha": "80550e78b3e4852f87e9968e24b1984c427e4430"
+  },
+  {
+    "slug": "dubinc/dub",
+    "sha": "6b463b4bdd9ed2fd9aa416f67b5b77d317b1471e"
+  },
+  {
+    "slug": "trpc/trpc",
+    "sha": "0813cebf5c04e692e93f9cbc01b7f8678faa53b3"
+  },
+  {
+    "slug": "vercel/commerce",
+    "sha": "f7521d57d29f0eb3d23c1399cf9bb299d61fcd21"
+  },
+  {
+    "slug": "colinhacks/zod",
+    "sha": "2a343ed2a4ffbea73fb83862ee1e317662292481"
+  }
+]

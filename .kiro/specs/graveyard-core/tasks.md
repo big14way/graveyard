@@ -57,10 +57,10 @@
   - Implement `graveyard analyze <path> [--repo] [--out]` writing `graveyard.json`
   - _Requirements: 9.1_
 
-- [ ] 9. Accuracy benchmark
-  - [ ] 9.1 `pnpm bench:accuracy`: clone pinned repos, run engine, seeded sample of 50 ghosts, write CSV for manual verification
+- [x] 9. Accuracy benchmark
+  - [x] 9.1 `pnpm bench:accuracy`: clone pinned repos, run engine, seeded sample of 50 ghosts, write CSV for manual verification
     - _Requirements: 10.1_
-  - [ ] 9.2 Fill `docs/accuracy.md` with verified precision; turn every false positive into a fixture test and fix it
+  - [x] 9.2 Fill `docs/accuracy.md` with verified precision; turn every false positive into a fixture test and fix it
     - _Requirements: 10.2, 10.3_
 
 - [ ] 10. Worker and cache

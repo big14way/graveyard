@@ -11,3 +11,4 @@ coverage/
 .kiro-runs/
 *.tsbuildinfo
 .eslintcache
+.bench/

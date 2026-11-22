@@ -12,7 +12,8 @@
     "test": "vitest run",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "examples": "node scripts/build-examples.mjs"
+    "examples": "node scripts/build-examples.mjs",
+    "bench:accuracy": "tsc -b && node scripts/bench-accuracy.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

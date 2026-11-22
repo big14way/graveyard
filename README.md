@@ -17,7 +17,7 @@ Prefer a spreadsheet? **Boring mode** shows the same findings as a sortable tabl
 
 ## Accuracy
 
-Every number is measured on pinned public repositories. See [docs/accuracy.md](docs/accuracy.md). _(Benchmark pending.)_
+Graveyard only offers to delete what it marks `certain`. On a seeded sample of 123 `certain` ghosts from six pinned public repositories, **123 were really dead (100% precision)**. The sample, the evidence for every row and the method are in [docs/accuracy.md](docs/accuracy.md), and `pnpm bench:accuracy` reproduces it.
 
 ## How Kiro was used
 
