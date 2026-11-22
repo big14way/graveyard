@@ -1,0 +1,14 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "spec-sync",
+      "description": "When the agent finishes a turn, keep tasks.md and the README in step with what was built.",
+      "trigger": "Stop",
+      "action": {
+        "type": "agent",
+        "prompt": "Before finishing: 1) If you completed work that matches a task in .kiro/specs/graveyard-core/tasks.md, make sure its checkbox is ticked and nothing unfinished is ticked. 2) If you changed the meaning of a finding (ghost, haunted, cursed, grave) or a threshold, confirm requirements.md, design.md and .kiro/steering/product.md all agree. 3) Note anything a judge should see about how Kiro was used in docs/kiro-usage.md (one dated line per notable use)."
+      }
+    }
+  ]
+}

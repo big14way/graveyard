@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "engine-test-guard",
+      "description": "When an engine source file is saved, make sure its rule still has unit and property-based tests that match the spec, then run them.",
+      "trigger": "PostFileSave",
+      "matcher": "packages/engine/src/.*\\.ts$",
+      "action": {
+        "type": "agent",
+        "prompt": "An engine source file was just saved. 1) Find the matching test file under packages/engine/test/ and check every exported function in the saved file has a unit test, and that any finding rule has a fast-check property test tied to a Correctness Property in .kiro/specs/graveyard-core/design.md. Add missing tests. 2) Run `pnpm --filter @graveyard/engine test`. 3) If a test fails, report the failing case and the property seed; do not weaken a property to make it pass."
+      }
+    }
+  ]
+}

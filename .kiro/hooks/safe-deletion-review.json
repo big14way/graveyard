@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "safe-deletion-review",
+      "description": "When dead-code or exorcism logic changes, review it against the safe-deletion rules.",
+      "trigger": "PostFileSave",
+      "matcher": "packages/engine/src/(graph|exorcise)/.*\\.ts$",
+      "action": {
+        "type": "agent",
+        "prompt": "Dead-code detection or exorcism code changed. Review the change against .kiro/steering/safe-deletion.md line by line. List any rule the code no longer enforces (entry points never flagged, downgrade-to-uncertain cases, minimal patches, draft-PR-until-CI-passes). For each gap, add a failing fixture test first, then fix the code."
+      }
+    }
+  ]
+}
