@@ -2,8 +2,9 @@
 
 import type { AnalysisResult, Finding } from "@graveyard/engine";
 import { type ReactNode, useEffect, useRef } from "react";
-import { KIND_LABEL, findingTitle, githubUrl, percent, plural, shortDate, timeAgo } from "@/lib/findings";
+import { KIND_LABEL, findingId, findingTitle, githubUrl, percent, plural, shortDate, timeAgo } from "@/lib/findings";
 import { FILE_GHOST, GHOST, GRAVE, HOUSE, TOMBSTONE } from "@/scene/sprites";
+import { type AuthState, Exorcise } from "./Exorcise";
 import { SpriteIcon } from "./SpriteIcon";
 
 function when(iso: string, now: Date): string {
@@ -68,7 +69,17 @@ function rows(finding: Finding, now: Date): Array<[string, ReactNode]> {
 }
 
 /** Requirement 6.3: every field of the selected finding, with a link to the evidence on GitHub. */
-export function EvidencePanel({ result, finding, onClose }: { result: AnalysisResult; finding: Finding; onClose: () => void }) {
+export function EvidencePanel({
+  result,
+  finding,
+  auth,
+  onClose,
+}: {
+  result: AnalysisResult;
+  finding: Finding;
+  auth: AuthState | undefined;
+  onClose: () => void;
+}) {
   const closeRef = useRef<HTMLButtonElement>(null);
   const now = new Date(result.analyzedAt);
   const sprite =
@@ -114,35 +125,8 @@ export function EvidencePanel({ result, finding, onClose }: { result: AnalysisRe
         <a className="button" href={githubUrl(result, finding)} target="_blank" rel="noreferrer">
           View on GitHub
         </a>
-        {finding.kind === "ghost" && <Exorcise finding={finding} />}
+        {finding.kind === "ghost" && <Exorcise key={findingId(finding)} result={result} finding={finding} auth={auth} />}
       </div>
     </aside>
-  );
-}
-
-/** Requirement 8.1: exorcism is disabled for uncertain ghosts, and says why. */
-function Exorcise({ finding }: { finding: Extract<Finding, { kind: "ghost" }> }) {
-  if (finding.confidence === "uncertain") {
-    return (
-      <>
-        <button type="button" className="button primary" disabled aria-describedby="exorcise-why">
-          Exorcise
-        </button>
-        <p id="exorcise-why" className="hint">
-          Exorcism is off for uncertain ghosts: Graveyard cannot prove this code is unused, so it will not offer to delete it.
-        </p>
-      </>
-    );
-  }
-  return (
-    <>
-      <button type="button" className="button primary" disabled aria-describedby="exorcise-why">
-        Exorcise
-      </button>
-      <p id="exorcise-why" className="hint">
-        Exorcism opens a draft pull request that removes this code and only marks it ready once the repository&apos;s own checks pass. It is
-        being connected.
-      </p>
-    </>
   );
 }

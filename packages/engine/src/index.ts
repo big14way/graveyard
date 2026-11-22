@@ -7,3 +7,5 @@ export { readHistory, parseLog, followRenames, findHaunted, findCursed, isBugFix
 export type { Commit, History, HauntedFinding, CursedFinding } from "./history/index.js";
 export { findGraves, createOctokitClient, RateLimitError } from "./branches/index.js";
 export type { GitHubClient, BranchComparison, GraveFinding } from "./branches/index.js";
+export { buildPatch } from "./exorcise/index.js";
+export type { Patch, PatchFile, PatchError, BuildPatch } from "./exorcise/index.js";

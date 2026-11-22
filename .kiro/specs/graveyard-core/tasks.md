@@ -66,7 +66,7 @@
 - [ ] 10. Worker and cache
   - [ ] 10.1 Worker container (Node + git): clone with `--filter=blob:none --shallow-since`, run engine, report stage, write result to cache keyed by `owner/repo@sha`
     - _Requirements: 1.1, 1.5, 1.6_
-  - [ ] 10.2 `POST /api/analyze` (validation, SHA lookup, cache check, enqueue) and `GET /api/jobs/:id`
+  - [x] 10.2 `POST /api/analyze` (validation, SHA lookup, cache check, enqueue) and `GET /api/jobs/:id`
     - _Requirements: 1.1, 1.2, 1.5, 1.6_
 
 - [x] 11. Web: graveyard scene
@@ -86,9 +86,9 @@
     - _Requirements: 8.1, 8.2_
   - [ ]* 12.2 Property test for Property 4
     - _Requirements: 8.2_
-  - [ ] 12.3 GitHub OAuth sign-in with session-only token
+  - [x] 12.3 GitHub OAuth sign-in with session-only token
     - _Requirements: 8.6_
-  - [ ] 12.4 Fork, branch, commit, draft PR, poll checks, mark ready or report failure
+  - [x] 12.4 Fork, branch, commit, draft PR, poll checks, mark ready or report failure
     - _Requirements: 8.3, 8.4, 8.5_
 
 - [x] 13. GitHub Action

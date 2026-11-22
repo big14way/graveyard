@@ -9,6 +9,7 @@ import { GraveyardScene, type SceneHandle } from "@/scene/Scene";
 import { FILE_GHOST, GHOST, GRAVE, HOUSE, type SpriteDef, TOMBSTONE } from "@/scene/sprites";
 import { BoringTable } from "./BoringTable";
 import { EvidencePanel } from "./EvidencePanel";
+import type { AuthState } from "./Exorcise";
 import { RepoForm } from "./RepoForm";
 import { SpriteIcon } from "./SpriteIcon";
 
@@ -179,6 +180,21 @@ function Results({ result, example }: { result: AnalysisResult; example: boolean
   const [hover, setHover] = useState<{ id: string; x: number; y: number }>();
   const [hidden, setHidden] = useState<ReadonlySet<Kind>>(new Set());
   const reducedMotion = useReducedMotion();
+  const [auth, setAuth] = useState<AuthState>();
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/auth/session", { cache: "no-store" })
+      .then((response) => response.json() as Promise<AuthState>)
+      .then((state) => {
+        if (!cancelled) setAuth(state);
+      })
+      .catch(() => {
+        if (!cancelled) setAuth({ configured: false, login: null });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
   const sceneRef = useRef<SceneHandle>(null);
   const listRef = useRef<HTMLUListElement>(null);
 
@@ -366,7 +382,7 @@ function Results({ result, example }: { result: AnalysisResult; example: boolean
             </div>
           )}
         </div>
-        {open && <EvidencePanel result={result} finding={open} onClose={() => setOpenId(undefined)} />}
+        {open && <EvidencePanel result={result} finding={open} auth={auth} onClose={() => setOpenId(undefined)} />}
       </div>
     </main>
   );

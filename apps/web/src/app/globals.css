@@ -825,6 +825,38 @@ code {
   flex-basis: 100%;
 }
 
+.exorcism {
+  flex-basis: 100%;
+  padding: 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--night-0);
+  font-size: 14px;
+}
+
+.exorcism p + p,
+.exorcism-actions {
+  margin-top: 10px;
+}
+
+.exorcism-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.exorcism-state {
+  color: var(--text-dim);
+}
+
+.exorcism-state.ready {
+  color: var(--moss);
+}
+
+.exorcism-state.failed {
+  color: var(--blood);
+}
+
 /* Boring mode */
 .boring {
   flex: 1;

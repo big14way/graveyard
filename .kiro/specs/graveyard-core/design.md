@@ -86,15 +86,16 @@ export function analyze(opts: {
 - At most 200 branches are compared, six at a time. A rate limit skips graves entirely with a warning; a failure on one branch skips that branch with a warning.
 
 #### Exorcise module
-- `buildPatch(dir, ghost)` returns a unified diff that removes the declaration (or the file) and any import specifiers that resolve to it and become unused. It refuses `uncertain` ghosts.
-- The web layer forks (if needed), creates branch `graveyard/exorcise-<symbol>-<shortsha>`, commits the patch, opens a **draft** PR, then polls check runs. All checks `success` -> `markReadyForReview`; any `failure` -> stays draft and reports the check name.
+- `buildPatch(dir, ghost)` returns `Result<Patch, PatchError>`. A `Patch` lists every changed file with its content before and after (`after: null` deletes the file), the same change as a unified diff, and a one-line summary. It removes the declaration (or the file) and any imports and re-exports that only existed for it. It refuses `uncertain` ghosts.
+- The web layer checks out the analysed commit, builds the patch, forks the repository if the user cannot push to it, creates branch `graveyard/exorcise-<symbol>-<shortsha>` with one commit through the Git Data API, and opens a **draft** PR whose body carries the evidence. An open PR for the same branch is reused.
+- The page then polls the PR's check runs and commit statuses. All `success` -> `markPullRequestReadyForReview`; any `failure` -> stays draft and reports the check names; no checks after three minutes -> stays draft and says so.
 
 ### Web app (`apps/web`)
 - `/` input page with example repos (cached, instant).
 - `/r/[owner]/[repo]` graveyard scene (PixiJS canvas), summary bar, evidence panel, boring-mode toggle, export JSON/CSV.
 - Layout: plots per top-level directory placed on a grid; within a plot, sprites are placed by a seeded hash of the path so the layout is stable between visits.
 - Accessibility: a hidden, focusable list mirrors the sprites so arrow keys and screen readers work; `prefers-reduced-motion` disables ambient animation.
-- Auth for exorcism: GitHub OAuth (NextAuth). Token kept in the encrypted session cookie only.
+- Auth for exorcism: the GitHub OAuth web flow with the `public_repo` scope. The token is kept only in an AES-256-GCM encrypted, HttpOnly session cookie (no expiry, so it ends with the browser session) and is never sent to the page.
 
 ### CLI (`packages/cli`)
 `graveyard analyze <path> [--repo owner/repo] [--out graveyard.json]` runs the engine on a local checkout.
