@@ -6,10 +6,10 @@ branding:
   color: purple
 inputs:
   github-token:
-    description: Token used to write the pull request comment. Needs `pull-requests: write`.
+    description: "Token used to write the pull request comment. It needs the pull-requests write permission."
     default: ${{ github.token }}
   fail-on-new-ghosts:
-    description: Set to "true" to fail the job when the pull request adds dead code.
+    description: 'Set to "true" to fail the job when the pull request adds dead code.'
     default: "false"
 outputs:
   new-ghosts:
