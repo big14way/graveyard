@@ -11,6 +11,12 @@
     "fast-check": "^3.23.0"
   },
   "dependencies": {
-    "execa": "^10.2.1"
+    "execa": "^10.2.1",
+    "fast-glob": "^3.3.2",
+    "typescript": "^5.7.2"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "fast-check": "^3.23.0"
   }
 }
