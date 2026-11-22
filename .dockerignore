@@ -1,0 +1,14 @@
+**/node_modules
+**/dist
+**/.next
+**/coverage
+.git
+.github
+.kiro
+.kiro-runs
+.bench
+bench
+docs
+**/*.tsbuildinfo
+**/test
+packages/action/bundle

@@ -4,7 +4,8 @@ import { checkoutAt } from "@/lib/server/checkout";
 import { exorcise } from "@/lib/server/exorcise";
 import { createExorciseGitHub } from "@/lib/server/exorcise-github";
 import { sessionFrom } from "@/lib/server/session";
-import { getStore } from "@/lib/server/store";
+import { getStore, hashKey } from "@/lib/server/store";
+import { forwardToWorker, workerUrl } from "@/lib/server/worker";
 
 export const runtime = "nodejs";
 export const maxDuration = 300;
@@ -39,7 +40,7 @@ export async function POST(request: Request): Promise<Response> {
     return Response.json({ error: { kind: "invalid", message: "Expected { repo, sha, id }." } }, { status: 400 });
   }
   const example = EXAMPLES[repo.toLowerCase()];
-  const result = example?.sha === sha ? example : await getStore().get<AnalysisResult>(`result:${repo.toLowerCase()}@${sha}`);
+  const result = example?.sha === sha ? example : await cachedResult(repo, sha);
   if (!result)
     return Response.json(
       { error: { kind: "not-found", message: "That analysis is no longer cached. Reload the page and try again." } },
@@ -49,4 +50,20 @@ export async function POST(request: Request): Promise<Response> {
   const outcome = await exorcise({ github: createExorciseGitHub(session.token), buildPatch, checkout: checkoutAt }, result, id);
   if (!outcome.ok) return Response.json({ error: outcome.error }, { status: HTTP_STATUS[outcome.error.kind] });
   return Response.json({ pullRequest: outcome.pullRequest, branch: outcome.branch, existing: outcome.existing });
+}
+
+/**
+ * The analysis this ghost came from. On a split deployment the result lives on the worker, so the
+ * site re-reads it from there through the job that produced it.
+ */
+async function cachedResult(repo: string, sha: string): Promise<AnalysisResult | undefined> {
+  const key = `result:${repo.toLowerCase()}@${sha}`;
+  const local = await getStore().get<AnalysisResult>(key);
+  if (local) return local;
+  const worker = workerUrl();
+  if (!worker) return undefined;
+  const response = await forwardToWorker(worker, `/api/jobs/${hashKey(key).slice(0, 20)}`);
+  if (!response.ok) return undefined;
+  const body = (await response.json()) as { status?: string; result?: AnalysisResult };
+  return body.status === "done" && body.result?.sha === sha ? body.result : undefined;
 }

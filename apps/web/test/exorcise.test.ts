@@ -288,3 +288,17 @@ describe("session (Requirement 8.6)", () => {
       expect(safeReturnPath(bad)).toBe("/");
   });
 });
+
+describe("worker proxy settings", () => {
+  it("reads the worker URL and enforces the shared secret only on the worker", async () => {
+    const { workerAuthorised, workerUrl } = await import("@/lib/server/worker");
+    expect(workerUrl({})).toBeUndefined();
+    expect(workerUrl({ GRAVEYARD_WORKER_URL: " https://worker.test/ " })).toBe("https://worker.test");
+    const plain = new Request("https://w.test/api/analyze");
+    const signed = new Request("https://w.test/api/analyze", { headers: { "x-graveyard-secret": "s3cret" } });
+    expect(workerAuthorised(plain, {})).toBe(true);
+    expect(workerAuthorised(plain, { GRAVEYARD_WORKER_SECRET: "s3cret" })).toBe(false);
+    expect(workerAuthorised(signed, { GRAVEYARD_WORKER_SECRET: "s3cret" })).toBe(true);
+    expect(workerAuthorised(plain, { GRAVEYARD_WORKER_SECRET: "s3cret", GRAVEYARD_WORKER_URL: "https://worker.test" })).toBe(true);
+  });
+});
