@@ -44,13 +44,14 @@ export interface AnalysisResult {
   repo: string; sha: string; analyzedAt: string;
   findings: Finding[];
   summary: { ghosts: number; haunted: number; cursed: number; graves: number; deadLines: number };
-  warnings: string[];            // e.g. "graves skipped: rate limited"
+  stats: { sourceFiles: number; commits: number; branches: number };   // how much was examined
+  warnings: string[];            // e.g. "graves skipped: GitHub rate limit reached"
 }
 
 export type Stage = 'cloning' | 'graph' | 'history' | 'branches' | 'scoring';
 
 export function analyze(opts: {
-  dir: string; repo: string; sha: string;
+  dir: string; repo: string; sha: string; defaultBranch?: string;
   github?: GitHubClient; onStage?: (s: Stage) => void; now?: Date;
 }): Promise<Result<AnalysisResult, AnalyzeError>>;
 ```
@@ -74,13 +75,15 @@ export function analyze(opts: {
 9. A file that fails to parse is skipped with a warning and its exports are treated as used.
 
 #### History module: haunted and cursed
-- One pass over `git log --no-merges --numstat --format=%x1e%H%x1f%aE%x1f%aN%x1f%aI%x1f%s` produces commit records with per-file added/deleted line counts.
-- Rename lines (`old => new` and `{a => b}` forms) are resolved so history follows the file to its current path.
-- Ownership: sum of added lines per author email per current path. Emails are lowercased; GitHub noreply addresses are normalised to the login.
-- Hotspots: commits per path within the last 12 months (relative to `now`); bug-fix commits by the glossary regex.
+- One streamed pass over `git log --no-merges --numstat -M --format=%x1e%H%x1f%aE%x1f%aN%x1f%aI%x1f%s` produces commit records with per-file added/deleted line counts.
+- Rename lines (`old => new` and `{a => b}` forms) are resolved so history follows the file to its current path. A path that was later replaced by a different file does not inherit that file's history.
+- Ownership: sum of added lines per author email per current path. Emails are lowercased; GitHub noreply addresses are normalised to the login. Only JS/TS source files that exist today are reported.
+- Hotspots: commits per path within the last 12 months (relative to `now`); bug-fix commits by the glossary regex. "Top 10%" means a change count at or above that of the file at position `ceil(10% of changed files)`, ties included.
+- Shallow clones: the commits listed in `.git/shallow` report the whole tree as added, so their line counts are ignored and files they touch are not reported as haunted. The analysis carries a warning.
 
 #### Branches module: graves
-- `GET /repos/{o}/{r}/branches` (paginated), then `GET /repos/{o}/{r}/compare/{default}...{branch}` for `behind_by`, `ahead_by` and the head commit date. A branch with `ahead_by === 0` is treated as merged.
+- `GET /repos/{o}/{r}/branches` (paginated), then one compare request per branch (`GET /repos/{o}/{r}/compare/{branch}...{default}`, whose `base_commit` is the branch tip, giving its date and author in the same call). A branch with no commits of its own is treated as merged.
+- At most 200 branches are compared, six at a time. A rate limit skips graves entirely with a warning; a failure on one branch skips that branch with a warning.
 
 #### Exorcise module
 - `buildPatch(dir, ghost)` returns a unified diff that removes the declaration (or the file) and any import specifiers that resolve to it and become unused. It refuses `uncertain` ghosts.

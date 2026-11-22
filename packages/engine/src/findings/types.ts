@@ -41,6 +41,8 @@ export interface AnalysisResult {
   analyzedAt: string;
   findings: Finding[];
   summary: { ghosts: number; haunted: number; cursed: number; graves: number; deadLines: number };
+  /** How much was examined, so a clean result can be told apart from an empty scan. */
+  stats: { sourceFiles: number; commits: number; branches: number };
   warnings: string[];
 }
 

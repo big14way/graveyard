@@ -29,31 +29,31 @@
   - [x]* 3.7 Property tests for Properties 1, 2 and 3
     - _Requirements: 2.2, 2.3, 2.4, 2.5_
 
-- [ ] 4. Git history: haunted and cursed
-  - [ ] 4.1 Parse `git log --no-merges --numstat` with the record/field separators from the design, including rename forms
+- [x] 4. Git history: haunted and cursed
+  - [x] 4.1 Parse `git log --no-merges --numstat` with the record/field separators from the design, including rename forms
     - _Requirements: 3.1, 4.1_
-  - [ ] 4.2 Ownership per file with email normalisation; haunted-house rule with injected `now`
+  - [x] 4.2 Ownership per file with email normalisation; haunted-house rule with injected `now`
     - _Requirements: 3.1, 3.2, 3.3, 3.4_
-  - [ ] 4.3 Change counts, bug-fix classification and cursed rule
+  - [x] 4.3 Change counts, bug-fix classification and cursed rule
     - _Requirements: 4.1, 4.2, 4.3, 4.4_
-  - [ ]* 4.4 Property tests for Properties 5, 6 and 7
+  - [x]* 4.4 Property tests for Properties 5, 6 and 7
     - _Requirements: 3.1, 3.2, 4.1, 4.3_
 
-- [ ] 5. Branches: graves
-  - [ ] 5.1 GitHub client interface + Octokit implementation (injected, mockable)
+- [x] 5. Branches: graves
+  - [x] 5.1 GitHub client interface + Octokit implementation (injected, mockable)
     - _Requirements: 5.1_
-  - [ ] 5.2 Grave detection with compare API, rate-limit handling and warnings
+  - [x] 5.2 Grave detection with compare API, rate-limit handling and warnings
     - _Requirements: 5.2, 5.3, 5.4_
 
-- [ ] 6. `analyze()` orchestration
-  - [ ] 6.1 Wire stages with `onStage` callbacks, summary totals and warnings
+- [x] 6. `analyze()` orchestration
+  - [x] 6.1 Wire stages with `onStage` callbacks, summary totals and warnings
     - _Requirements: 1.6, 6.5_
-  - [ ]* 6.2 Property test for Property 8 (determinism)
+  - [x]* 6.2 Property test for Property 8 (determinism)
     - _Requirements: 1.5_
 
-- [ ] 7. Checkpoint: run all engine tests and fix failures before continuing
+- [x] 7. Checkpoint: run all engine tests and fix failures before continuing
 
-- [ ] 8. CLI
+- [x] 8. CLI
   - Implement `graveyard analyze <path> [--repo] [--out]` writing `graveyard.json`
   - _Requirements: 9.1_
 

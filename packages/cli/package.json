@@ -1,11 +1,23 @@
 {
   "name": "@graveyard/cli",
   "version": "0.1.0",
+  "description": "Find dead code, bus-factor risks, bug hotspots and abandoned branches in a JS/TS repository.",
   "type": "module",
   "bin": {
     "graveyard": "./dist/index.js"
   },
+  "files": [
+    "dist"
+  ],
   "scripts": {
+    "build": "tsc -b",
     "test": "vitest run"
+  },
+  "dependencies": {
+    "@graveyard/engine": "workspace:*",
+    "execa": "^10.2.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0"
   }
 }
