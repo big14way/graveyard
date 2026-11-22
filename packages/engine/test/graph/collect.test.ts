@@ -1,142 +1,94 @@
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
-import { collectSourceFiles } from "../../src/graph/collect.js";
-import fs from "node:fs";
-import path from "node:path";
-import os from "node:os";
+import { describe, expect, it } from "vitest";
+import { MAX_SOURCE_FILES, collectSourceFiles } from "../../src/graph/collect.js";
+import { mkdir, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { buildFixtureRepo } from "../fixtures/build.js";
+import { tempRepo } from "../helpers.js";
 
 describe("collectSourceFiles", () => {
-  let tmpDir: string;
-
-  beforeEach(() => {
-    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "graveyard-collect-"));
-  });
-
-  afterEach(() => {
+  it("returns sorted repo-relative JS/TS files and skips dependencies, caches and minified files", async () => {
+    const repo = await tempRepo({
+      "src/b.ts": "",
+      "src/a.tsx": "",
+      "lib/c.mjs": "",
+      "lib/d.cjs": "",
+      "e.jsx": "",
+      "types.d.mts": "",
+      "README.md": "",
+      "styles.css": "",
+      "node_modules/x/index.js": "",
+      "packages/p/node_modules/y/index.js": "",
+      "dist/out.js": "",
+      "build/out.js": "",
+      ".next/server.js": "",
+      "coverage/lcov.js": "",
+      "vendor/jquery.js": "",
+      "public/app.min.js": "",
+      ".storybook/main.ts": "",
+    });
     try {
-      fs.rmSync(tmpDir, { recursive: true, force: true });
-    } catch {
-      // Ignore cleanup errors
+      const result = await collectSourceFiles(repo.dir);
+      expect(result).toEqual({
+        ok: true,
+        value: [
+          ".storybook/main.ts",
+          "build/out.js",
+          "coverage/lcov.js",
+          "dist/out.js",
+          "e.jsx",
+          "lib/c.mjs",
+          "lib/d.cjs",
+          "src/a.tsx",
+          "src/b.ts",
+          "types.d.mts",
+          "vendor/jquery.js",
+        ],
+      });
+    } finally {
+      await repo.cleanup();
     }
   });
 
-  it("collects .ts files", async () => {
-    fs.writeFileSync(path.join(tmpDir, "a.ts"), "export const a = 1;");
-    fs.writeFileSync(path.join(tmpDir, "b.ts"), "export const b = 2;");
-
-    const result = await collectSourceFiles(tmpDir);
-    expect(result.ok).toBe(true);
-    expect(result.value).toContain("a.ts");
-    expect(result.value).toContain("b.ts");
+  it("only counts tracked files in a git checkout", async () => {
+    const repo = await buildFixtureRepo({ files: { "src/a.ts": "", "build/script.ts": "" } });
+    try {
+      await writeFile(join(repo.dir, "untracked.ts"), "");
+      await mkdir(join(repo.dir, "dist"));
+      await writeFile(join(repo.dir, "dist/bundle.js"), "");
+      expect(await collectSourceFiles(repo.dir)).toEqual({ ok: true, value: ["build/script.ts", "src/a.ts"] });
+    } finally {
+      await repo.cleanup();
+    }
   });
 
-  it("collects .tsx files", async () => {
-    fs.writeFileSync(path.join(tmpDir, "C.tsx"), "export const C = 1;");
-
-    const result = await collectSourceFiles(tmpDir);
-    expect(result.ok).toBe(true);
-    expect(result.value).toContain("C.tsx");
+  it("fails with no-js-ts when there is no JS/TS source (Requirement 1.4)", async () => {
+    const repo = await tempRepo({ "main.py": "print(1)", "node_modules/x/index.js": "" });
+    try {
+      const result = await collectSourceFiles(repo.dir);
+      expect(result.ok).toBe(false);
+      if (!result.ok) {
+        expect(result.error.kind).toBe("no-js-ts");
+        expect(result.error.message).toMatch(/JavaScript and TypeScript/);
+      }
+    } finally {
+      await repo.cleanup();
+    }
   });
 
-  it("collects .js and .jsx files", async () => {
-    fs.writeFileSync(path.join(tmpDir, "app.js"), "export const app = 1;");
-    fs.writeFileSync(path.join(tmpDir, "App.jsx"), "export const App = 1;");
-
-    const result = await collectSourceFiles(tmpDir);
-    expect(result.ok).toBe(true);
-    expect(result.value).toContain("app.js");
-    expect(result.value).toContain("App.jsx");
-  });
-
-  it("collects .mjs and .cjs files", async () => {
-    fs.writeFileSync(path.join(tmpDir, "module.mjs"), "export const m = 1;");
-    fs.writeFileSync(path.join(tmpDir, "common.cjs"), "module.exports = {};");
-
-    const result = await collectSourceFiles(tmpDir);
-    expect(result.ok).toBe(true);
-    expect(result.value).toContain("module.mjs");
-    expect(result.value).toContain("common.cjs");
-  });
-
-  it("collects .mts and .cts files", async () => {
-    fs.writeFileSync(path.join(tmpDir, "module.mts"), "export const m = 1;");
-    fs.writeFileSync(path.join(tmpDir, "common.cts"), "export const c = 1;");
-
-    const result = await collectSourceFiles(tmpDir);
-    expect(result.ok).toBe(true);
-    expect(result.value).toContain("module.mts");
-    expect(result.value).toContain("common.cts");
-  });
-
-  it("excludes node_modules", async () => {
-    fs.writeFileSync(path.join(tmpDir, "a.ts"), "export const a = 1;");
-    fs.mkdirSync(path.join(tmpDir, "node_modules", "pkg"), { recursive: true });
-    fs.writeFileSync(path.join(tmpDir, "node_modules", "pkg", "index.js"), "module.exports = {};");
-
-    const result = await collectSourceFiles(tmpDir);
-    expect(result.ok).toBe(true);
-    expect(result.value).toEqual(["a.ts"]);
-  });
-
-  it("excludes dist directory", async () => {
-    fs.writeFileSync(path.join(tmpDir, "a.ts"), "export const a = 1;");
-    fs.mkdirSync(path.join(tmpDir, "dist"), { recursive: true });
-    fs.writeFileSync(path.join(tmpDir, "dist", "bundle.js"), "module.exports = {};");
-
-    const result = await collectSourceFiles(tmpDir);
-    expect(result.ok).toBe(true);
-    expect(result.value).toEqual(["a.ts"]);
-  });
-
-  it("excludes .next directory", async () => {
-    fs.writeFileSync(path.join(tmpDir, "a.ts"), "export const a = 1;");
-    fs.mkdirSync(path.join(tmpDir, ".next"), { recursive: true });
-    fs.writeFileSync(path.join(tmpDir, ".next", "bundle.js"), "module.exports = {};");
-
-    const result = await collectSourceFiles(tmpDir);
-    expect(result.ok).toBe(true);
-    expect(result.value).toEqual(["a.ts"]);
-  });
-
-  it("excludes coverage directory", async () => {
-    fs.writeFileSync(path.join(tmpDir, "a.ts"), "export const a = 1;");
-    fs.mkdirSync(path.join(tmpDir, "coverage"), { recursive: true });
-    fs.writeFileSync(path.join(tmpDir, "coverage", "lcov.info"), "");
-
-    const result = await collectSourceFiles(tmpDir);
-    expect(result.ok).toBe(true);
-    expect(result.value).toEqual(["a.ts"]);
-  });
-
-  it("returns error when no JS/TS files found", async () => {
-    fs.mkdirSync(path.join(tmpDir, "src"), { recursive: true });
-    fs.writeFileSync(path.join(tmpDir, "src", "data.json"), "{}");
-
-    const result = await collectSourceFiles(tmpDir);
-    expect(result.ok).toBe(false);
-    expect(result.error.kind).toBe("no-js-ts");
-  });
-
-  it("recursively collects from subdirectories", async () => {
-    fs.writeFileSync(path.join(tmpDir, "a.ts"), "export const a = 1;");
-    fs.mkdirSync(path.join(tmpDir, "src"), { recursive: true });
-    fs.writeFileSync(path.join(tmpDir, "src", "b.ts"), "export const b = 2;");
-    fs.mkdirSync(path.join(tmpDir, "src", "utils"), { recursive: true });
-    fs.writeFileSync(path.join(tmpDir, "src", "utils", "c.ts"), "export const c = 3;");
-
-    const result = await collectSourceFiles(tmpDir);
-    expect(result.ok).toBe(true);
-    expect(result.value).toContain("a.ts");
-    expect(result.value).toContain("src/b.ts");
-    expect(result.value).toContain("src/utils/c.ts");
-  });
-
-  it("excludes .git directory", async () => {
-    fs.writeFileSync(path.join(tmpDir, "a.ts"), "export const a = 1;");
-    fs.mkdirSync(path.join(tmpDir, ".git", "objects", "ab"), { recursive: true });
-    fs.writeFileSync(path.join(tmpDir, ".git", "objects", "ab", "c123"), "");
-
-    const result = await collectSourceFiles(tmpDir);
-    expect(result.ok).toBe(true);
-    expect(result.value).toEqual(["a.ts"]);
-  });
+  it("fails with too-large above the file limit (Requirement 1.3)", async () => {
+    const files: Record<string, string> = {};
+    for (let i = 0; i <= MAX_SOURCE_FILES; i++) files[`src/d${i % 50}/f${i}.ts`] = "";
+    const repo = await tempRepo(files);
+    try {
+      const result = await collectSourceFiles(repo.dir);
+      expect(result.ok).toBe(false);
+      if (!result.ok) {
+        expect(result.error.kind).toBe("too-large");
+        expect(result.error.message).toContain("5,001");
+        expect(result.error.message).toContain("5,000");
+      }
+    } finally {
+      await repo.cleanup();
+    }
+  }, 60_000);
 });

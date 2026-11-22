@@ -4,11 +4,15 @@
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
-  "scripts": {
-    "test": "vitest run"
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
   },
-  "devDependencies": {
-    "fast-check": "^3.23.0"
+  "scripts": {
+    "build": "tsc -b",
+    "test": "vitest run"
   },
   "dependencies": {
     "execa": "^10.2.1",

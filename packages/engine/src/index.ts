@@ -1,3 +1,3 @@
-export * as findings from "./findings/index.js";
-export { collectSourceFiles } from "./graph/collect.js";
-export { findGhosts } from "./graph/ghosts.js";
+export * from "./findings/index.js";
+export { collectSourceFiles, findGhosts, MAX_SOURCE_FILES } from "./graph/index.js";
+export type { GhostAnalysis, GhostFinding, FindGhostsOptions } from "./graph/index.js";

@@ -1,201 +1,117 @@
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
-import { isEntryPoint, createEntryContext } from "../../src/graph/entries.js";
-import fs from "node:fs";
-import path from "node:path";
-import os from "node:os";
+import { describe, expect, it } from "vitest";
+import { entryReason, looksLikeEntryName } from "../../src/graph/entries.js";
+import { FileIndex, PackageIndex, type PackageInfo, resolvePackageEntries } from "../../src/graph/packages.js";
 
-describe("isEntryPoint", () => {
-  let tmpDir: string;
-  let files: string[];
+function pkg(dir: string, patch: Partial<PackageInfo> = {}): PackageInfo {
+  return {
+    dir,
+    name: undefined,
+    declaresEntry: (patch.entryTargets?.length ?? 0) > 0,
+    entryTargets: [],
+    rootTargets: [],
+    exportsField: undefined,
+    scriptTargets: [],
+    deps: new Set(),
+    entries: [],
+    ...patch,
+  };
+}
 
-  beforeEach(() => {
-    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "graveyard-entries-"));
-    files = [];
+function reasons(files: string[], packages: PackageInfo[]): Record<string, string | undefined> {
+  resolvePackageEntries(packages, new FileIndex(files));
+  const index = new PackageIndex(packages);
+  return Object.fromEntries(files.map((f) => [f, entryReason(f, index)]));
+}
+
+describe("entryReason", () => {
+  it("applies the convention rules from the safe-deletion steering file", () => {
+    const files = [
+      "src/a.test.ts",
+      "src/a.spec.tsx",
+      "src/__tests__/helper.ts",
+      "src/__mocks__/fs.ts",
+      "test/fixtures/sample.js",
+      "src/Button.stories.tsx",
+      "vite.config.ts",
+      "tailwind.config.js",
+      "jest.setup.ts",
+      ".eslintrc.cjs",
+      ".storybook/preview.ts",
+      "src/types/global.d.ts",
+      "scripts/release.mjs",
+      "docs/sidebar.js",
+      "src/app.ts",
+      "src/utils/format.ts",
+      "src/contest/entry.ts",
+    ];
+    const got = reasons(files, [pkg("")]);
+    for (const file of files.slice(0, 14)) expect(got[file], file).toBeTypeOf("string");
+    for (const file of files.slice(14)) expect(got[file], file).toBeUndefined();
   });
 
-  afterEach(() => {
-    try {
-      fs.rmSync(tmpDir, { recursive: true, force: true });
-    } catch {
-      // Ignore cleanup errors
-    }
+  it("treats manifest entries and script targets as entry points", () => {
+    const files = ["src/index.ts", "src/cli.ts", "src/extra.ts", "src/tool.ts", "src/other.ts"];
+    const got = reasons(files, [
+      pkg("", {
+        entryTargets: ["./dist/index.js", "./dist/cli.js", "./dist/extra.js"],
+        scriptTargets: ["src/tool.ts"],
+      }),
+    ]);
+    expect(got).toEqual({
+      "src/index.ts": "package entry point or script",
+      "src/cli.ts": "package entry point or script",
+      "src/extra.ts": "package entry point or script",
+      "src/tool.ts": "package entry point or script",
+      "src/other.ts": undefined,
+    });
   });
 
-  const ctx = () => createEntryContext(tmpDir, files);
-
-  it("marks .d.ts files as entry points", () => {
-    files = ["types.d.ts"];
-    expect(isEntryPoint("types.d.ts", ctx())).toBe(true);
+  it("applies framework rules only when the framework is a dependency", () => {
+    const files = [
+      "apps/web/app/page.tsx",
+      "apps/web/app/blog/[slug]/layout.tsx",
+      "apps/web/app/api/items/route.ts",
+      "apps/web/app/components/card.tsx",
+      "apps/web/pages/index.tsx",
+      "apps/web/middleware.ts",
+      "apps/api/pages/list.ts",
+      "apps/api/app/page.tsx",
+    ];
+    const got = reasons(files, [
+      pkg(""),
+      pkg("apps/web", { deps: new Set(["next", "react"]) }),
+      pkg("apps/api", { deps: new Set(["express"]) }),
+    ]);
+    expect(got["apps/web/app/page.tsx"]).toBe("Next.js app router file");
+    expect(got["apps/web/app/blog/[slug]/layout.tsx"]).toBe("Next.js app router file");
+    expect(got["apps/web/app/api/items/route.ts"]).toBe("Next.js app router file");
+    expect(got["apps/web/app/components/card.tsx"]).toBeUndefined();
+    expect(got["apps/web/pages/index.tsx"]).toBe("Next.js page");
+    expect(got["apps/web/middleware.ts"]).toBe("Next.js convention file");
+    expect(got["apps/api/pages/list.ts"]).toBeUndefined();
+    expect(got["apps/api/app/page.tsx"]).toBeUndefined();
   });
 
-  it("marks test files as entry points", () => {
-    files = ["a.test.ts", "b.spec.ts", "utils.test.tsx"];
-    expect(isEntryPoint("a.test.ts", ctx())).toBe(true);
-    expect(isEntryPoint("b.spec.ts", ctx())).toBe(true);
-    expect(isEntryPoint("utils.test.tsx", ctx())).toBe(true);
-  });
-
-  it("marks __tests__ files as entry points", () => {
-    files = ["src/__tests__/a.ts"];
-    expect(isEntryPoint("src/__tests__/a.ts", ctx())).toBe(true);
-  });
-
-  it("marks __mocks__ files as entry points", () => {
-    files = ["src/__mocks__/a.ts"];
-    expect(isEntryPoint("src/__mocks__/a.ts", ctx())).toBe(true);
-  });
-
-  it("marks fixtures files as entry points", () => {
-    files = ["fixtures/a.ts"];
-    expect(isEntryPoint("fixtures/a.ts", ctx())).toBe(true);
-  });
-
-  it("marks config files as entry points", () => {
-    files = ["webpack.config.js", "vite.config.ts", "next.config.js"];
-    expect(isEntryPoint("webpack.config.js", ctx())).toBe(true);
-    expect(isEntryPoint("vite.config.ts", ctx())).toBe(true);
-    expect(isEntryPoint("next.config.js", ctx())).toBe(true);
-  });
-
-  it("marks story files as entry points", () => {
-    files = ["Button.stories.ts", "Component.stories.jsx"];
-    expect(isEntryPoint("Button.stories.ts", ctx())).toBe(true);
-    expect(isEntryPoint("Component.stories.jsx", ctx())).toBe(true);
-  });
-
-  it("marks Next.js pages as entry points", () => {
-    files = ["pages/index.tsx", "pages/about.js", "app/page.ts", "app/layout.tsx"];
-    expect(isEntryPoint("pages/index.tsx", ctx())).toBe(true);
-    expect(isEntryPoint("pages/about.js", ctx())).toBe(true);
-    expect(isEntryPoint("app/page.ts", ctx())).toBe(true);
-    expect(isEntryPoint("app/layout.tsx", ctx())).toBe(true);
-  });
-
-  it("marks Next.js route files as entry points", () => {
-    files = ["app/api/users/route.ts", "app/posts/[id]/route.tsx"];
-    expect(isEntryPoint("app/api/users/route.ts", ctx())).toBe(true);
-    expect(isEntryPoint("app/posts/[id]/route.tsx", ctx())).toBe(true);
-  });
-
-  it("marks Next.js loading/error files as entry points", () => {
-    files = ["app/loading.ts", "app/error.tsx", "app/not-found.ts"];
-    expect(isEntryPoint("app/loading.ts", ctx())).toBe(true);
-    expect(isEntryPoint("app/error.tsx", ctx())).toBe(true);
-    expect(isEntryPoint("app/not-found.ts", ctx())).toBe(true);
-  });
-
-  it("marks middleware.ts as entry point", () => {
-    files = ["middleware.ts", "src/middleware.ts"];
-    expect(isEntryPoint("middleware.ts", ctx())).toBe(true);
-    expect(isEntryPoint("src/middleware.ts", ctx())).toBe(true);
-  });
-
-  it("marks files in dist as entry points", () => {
-    files = ["dist/index.js"];
-    expect(isEntryPoint("dist/index.js", ctx())).toBe(true);
-  });
-
-  it("marks files in .next as entry points", () => {
-    files = [".next/server/index.js"];
-    expect(isEntryPoint(".next/server/index.js", ctx())).toBe(true);
-  });
-
-  it("marks package.json main as entry point", () => {
-    fs.writeFileSync(
-      path.join(tmpDir, "package.json"),
-      JSON.stringify({ main: "dist/index.js" })
+  it("knows other file-system routers", () => {
+    const got = reasons(
+      ["src/routes/+page.ts", "src/hooks.server.ts", "src/lib/x.ts"],
+      [pkg("", { deps: new Set(["@sveltejs/kit"]) })],
     );
-    files = ["src/index.ts", "dist/index.js"];
-    const context = createEntryContext(tmpDir, files);
-    expect(isEntryPoint("dist/index.js", context)).toBe(true);
-  });
-
-  it("marks package.json module as entry point", () => {
-    fs.writeFileSync(
-      path.join(tmpDir, "package.json"),
-      JSON.stringify({ module: "dist/esm/index.js" })
-    );
-    files = ["src/index.ts", "dist/esm/index.js"];
-    const context = createEntryContext(tmpDir, files);
-    expect(isEntryPoint("dist/esm/index.js", context)).toBe(true);
-  });
-
-  it("marks package.json types as entry point", () => {
-    fs.writeFileSync(
-      path.join(tmpDir, "package.json"),
-      JSON.stringify({ types: "dist/index.d.ts" })
-    );
-    files = ["src/index.ts", "dist/index.d.ts"];
-    const context = createEntryContext(tmpDir, files);
-    expect(isEntryPoint("dist/index.d.ts", context)).toBe(true);
-  });
-
-  it("marks package.json exports as entry points", () => {
-    fs.writeFileSync(
-      path.join(tmpDir, "package.json"),
-      JSON.stringify({ 
-        exports: {
-          ".": "./dist/index.js",
-          "./package.json": "./package.json"
-        }
-      })
-    );
-    files = ["src/index.ts", "dist/index.js"];
-    const context = createEntryContext(tmpDir, files);
-    expect(isEntryPoint("dist/index.js", context)).toBe(true);
-  });
-
-  it("marks bin as entry point", () => {
-    fs.writeFileSync(
-      path.join(tmpDir, "package.json"),
-      JSON.stringify({ bin: "dist/cli.js" })
-    );
-    files = ["src/cli.ts", "dist/cli.js"];
-    const context = createEntryContext(tmpDir, files);
-    expect(isEntryPoint("dist/cli.js", context)).toBe(true);
-  });
-
-  it("does not mark regular source files as entry points", () => {
-    files = ["src/a.ts", "src/b.ts", "lib/utils.ts"];
-    const context = ctx();
-    expect(isEntryPoint("src/a.ts", context)).toBe(false);
-    expect(isEntryPoint("src/b.ts", context)).toBe(false);
-    expect(isEntryPoint("lib/utils.ts", context)).toBe(false);
+    expect(got["src/routes/+page.ts"]).toBe("SvelteKit convention file");
+    expect(got["src/hooks.server.ts"]).toBe("SvelteKit convention file");
+    expect(got["src/lib/x.ts"]).toBeUndefined();
   });
 });
 
-describe("createEntryContext", () => {
-  let tmpDir: string;
-
-  beforeEach(() => {
-    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "graveyard-ctx-"));
-  });
-
-  afterEach(() => {
-    try {
-      fs.rmSync(tmpDir, { recursive: true, force: true });
-    } catch {
-      // Ignore cleanup errors
-    }
-  });
-
-  it("detects Next.js project", () => {
-    fs.mkdirSync(path.join(tmpDir, "pages"), { recursive: true });
-    fs.writeFileSync(path.join(tmpDir, "pages/index.tsx"), "");
-    const ctx = createEntryContext(tmpDir, ["pages/index.tsx"]);
-    expect(ctx.isNextJs).toBe(true);
-  });
-
-  it("detects Next.js middleware", () => {
-    fs.writeFileSync(path.join(tmpDir, "middleware.ts"), "");
-    const ctx = createEntryContext(tmpDir, ["middleware.ts"]);
-    expect(ctx.isNextJs).toBe(true);
-  });
-
-  it("detects Next.js app directory", () => {
-    fs.mkdirSync(path.join(tmpDir, "app"), { recursive: true });
-    fs.writeFileSync(path.join(tmpDir, "app/page.tsx"), "");
-    const ctx = createEntryContext(tmpDir, ["app/page.tsx"]);
-    expect(ctx.isNextJs).toBe(true);
+describe("looksLikeEntryName", () => {
+  it("recognises names that are usually started directly", () => {
+    expect(["src/index.ts", "server.js", "src/main.tsx", "worker.ts", "src/app.module.ts"].map(looksLikeEntryName)).toEqual([
+      true,
+      true,
+      true,
+      true,
+      true,
+    ]);
+    expect(["src/format.ts", "src/application.ts", "src/indexer.ts"].map(looksLikeEntryName)).toEqual([false, false, false]);
   });
 });
