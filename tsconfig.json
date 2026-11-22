@@ -1,0 +1,8 @@
+{
+  "references": [
+    { "path": "./packages/engine" },
+    { "path": "./packages/cli" },
+    { "path": "./packages/action" }
+  ],
+  "files": []
+}

@@ -1,0 +1,11 @@
+{
+  "name": "@graveyard/cli",
+  "version": "0.1.0",
+  "type": "module",
+  "bin": {
+    "graveyard": "./dist/index.js"
+  },
+  "scripts": {
+    "test": "vitest run"
+  }
+}

@@ -1,6 +1,6 @@
 # Implementation Plan
 
-- [ ] 1. Set up the monorepo
+- [x] 1. Set up the monorepo
   - Create pnpm workspace with `packages/engine`, `packages/cli`, `packages/action`, `apps/web`
   - Configure TypeScript strict, ESLint, Prettier, Vitest and fast-check at the root
   - Add CI workflow running lint, typecheck and tests
