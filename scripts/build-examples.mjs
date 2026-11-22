@@ -10,9 +10,11 @@ import { fileURLToPath } from "node:url";
 import { analyze, createOctokitClient } from "../packages/engine/dist/index.js";
 
 const EXAMPLES = [
-  { slug: "excalidraw/excalidraw", blurb: "Whiteboard app, 700+ source files" },
+  { slug: "excalidraw/excalidraw", blurb: "Whiteboard app" },
+  { slug: "documenso/documenso", blurb: "Document signing, Remix monorepo" },
+  { slug: "dubinc/dub", blurb: "Link management, large Next.js app" },
+  { slug: "trpc/trpc", blurb: "Type-safe API library" },
   { slug: "vercel/commerce", blurb: "Next.js storefront template" },
-  { slug: "trpc/trpc", blurb: "Type-safe API library monorepo" },
 ];
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));

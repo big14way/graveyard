@@ -39,6 +39,10 @@ interface SceneProps {
 const MIN_ZOOM = 0.6;
 const MAX_ZOOM = 10;
 const MARGIN = 40;
+/** Height of the band of sky kept above the graveyard when it is fitted to the screen. */
+const SKY_BAND = 150;
+/** World y of the horizon: the ground starts just above the first row of plots. */
+const HORIZON = -22;
 
 interface Actor {
   item: PlacedFinding;
@@ -150,7 +154,7 @@ export function GraveyardScene({ layout, selectedId, hiddenKinds, reducedMotion,
           .fill({ color: 0xffffff, alpha: 0.25 + ((seed >>> 4) % 50) / 100 });
       }
       const moon = new Sprite(discTexture("moon", 22, COLORS.moon, COLORS.moonShade));
-      moon.scale.set(3);
+      moon.scale.set(2.5);
       sky.addChild(stars, moon);
       app.stage.addChild(sky);
 
@@ -174,6 +178,19 @@ export function GraveyardScene({ layout, selectedId, hiddenKinds, reducedMotion,
       if (cancelled) {
         app.destroy(true, { children: true, texture: true });
         return;
+      }
+
+      // The ground runs from the horizon down; trees stand along the skyline.
+      ground.rect(-6000, HORIZON, layout.width + 12000, layout.height + 12000).fill(hex(COLORS.ground));
+      ground.rect(-6000, HORIZON, layout.width + 12000, 1).fill(hex(COLORS.fence));
+      for (let i = 0, x = -260; x < layout.width + 260; i++) {
+        const seed = hashString(`skyline${i}`);
+        const tree = new Sprite(textureOf(DEAD_TREE));
+        tree.anchor.set(0.5, 1);
+        tree.position.set(x, HORIZON + 1);
+        tree.scale.set(seed % 5 === 0 ? -1.4 : 1 + (seed % 3) * 0.2, 1 + (seed % 4) * 0.15);
+        decor.addChild(tree);
+        x += 34 + (seed % 70);
       }
 
       // Plots: grass, a fence and a sign with the directory name.
@@ -283,14 +300,11 @@ export function GraveyardScene({ layout, selectedId, hiddenKinds, reducedMotion,
       const fit = (): void => {
         const { width, height } = app.screen;
         const zoom = clampZoom(
-          Math.min((width - MARGIN * 2) / Math.max(layout.width, 1), (height - MARGIN * 2 - 40) / Math.max(layout.height, 1), 5),
+          Math.min((width - MARGIN * 2) / Math.max(layout.width, 1), (height - SKY_BAND - MARGIN - 40) / Math.max(layout.height, 1), 5),
         );
         world.scale.set(zoom);
-        world.position.set(
-          Math.round((width - layout.width * zoom) / 2),
-          Math.round(Math.max(MARGIN + 40, (height - layout.height * zoom) / 2 + 20)),
-        );
-        moon.position.set(width - 190, 28);
+        world.position.set(Math.round((width - layout.width * zoom) / 2), Math.round(SKY_BAND - HORIZON * zoom * 0.2));
+        moon.position.set(width - 170, 18);
       };
       const zoomAt = (factor: number, x: number, y: number): void => {
         const before = world.scale.x;
@@ -354,7 +368,7 @@ export function GraveyardScene({ layout, selectedId, hiddenKinds, reducedMotion,
       app.canvas.addEventListener("wheel", onWheel, { passive: false });
       const onResize = (): void => {
         app.stage.hitArea = app.screen;
-        moon.position.set(app.screen.width - 190, 28);
+        moon.position.set(app.screen.width - 170, 18);
       };
       app.renderer.on("resize", onResize);
 

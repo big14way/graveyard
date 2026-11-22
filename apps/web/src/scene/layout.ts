@@ -9,7 +9,9 @@ const PLOT_PAD_TOP = 22;
 const PLOT_PAD_BOTTOM = 10;
 const PLOT_GAP = 18;
 const MIN_COLS = 3;
-const MAX_COLS = 16;
+const MAX_COLS = 30;
+/** Plots and the graveyard as a whole are laid out wider than tall, to suit a landscape screen. */
+const ASPECT = 2.3;
 export const BRANCH_PLOT = "abandoned branches";
 export const ROOT_PLOT = "(root)";
 
@@ -94,7 +96,7 @@ export function layoutGraveyard(findings: readonly Finding[]): GraveyardLayout {
 
   const sized = [...groups.entries()]
     .map(([name, members]) => {
-      const cols = Math.min(MAX_COLS, Math.max(MIN_COLS, Math.ceil(Math.sqrt(members.length * 1.8))));
+      const cols = Math.min(MAX_COLS, Math.max(MIN_COLS, Math.ceil(Math.sqrt(members.length * ASPECT))));
       const rows = Math.ceil(members.length / cols);
       return {
         name,
@@ -114,7 +116,8 @@ export function layoutGraveyard(findings: readonly Finding[]): GraveyardLayout {
 
   const totalArea = sized.reduce((sum, p) => sum + (p.width + PLOT_GAP) * (p.height + PLOT_GAP), 0);
   const widest = sized.reduce((max, p) => Math.max(max, p.width), 0);
-  const rowLimit = Math.max(widest, Math.sqrt(totalArea * 1.9));
+  // Shelf packing wastes some height, so aim wider than the target shape.
+  const rowLimit = Math.max(widest, Math.sqrt(totalArea * ASPECT * 1.7));
 
   const plots: Plot[] = [];
   const items: PlacedFinding[] = [];

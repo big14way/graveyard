@@ -238,7 +238,7 @@ function Results({ result, example }: { result: AnalysisResult; example: boolean
               <code>{result.sha.slice(0, 7)}</code>
             </a>{" "}
             · {plural(result.stats.sourceFiles, "file")} · {plural(result.stats.commits, "commit")}
-            {example ? " · example, analysed earlier" : ""}
+            {example ? " · saved example" : ""}
           </p>
         </div>
         <ul className="counts">
