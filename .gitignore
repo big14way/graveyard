@@ -12,3 +12,5 @@ coverage/
 *.tsbuildinfo
 .eslintcache
 .bench/
+test-results/
+playwright-report/

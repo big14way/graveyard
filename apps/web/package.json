@@ -8,7 +8,8 @@
     "build": "pnpm --filter @graveyard/engine build && next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "e2e": "playwright test"
   },
   "dependencies": {
     "@graveyard/engine": "workspace:*",
@@ -21,6 +22,7 @@
     "tar": "^7.5.23"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.1",
     "@types/node": "^22.0.0",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
