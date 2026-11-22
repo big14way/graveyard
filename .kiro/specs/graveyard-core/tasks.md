@@ -63,8 +63,8 @@
   - [x] 9.2 Fill `docs/accuracy.md` with verified precision; turn every false positive into a fixture test and fix it
     - _Requirements: 10.2, 10.3_
 
-- [ ] 10. Worker and cache
-  - [ ] 10.1 Worker container (Node + git): clone with `--filter=blob:none --shallow-since`, run engine, report stage, write result to cache keyed by `owner/repo@sha`
+- [x] 10. Worker and cache
+  - [x] 10.1 Worker container (Node + git): clone with `--filter=blob:none --shallow-since`, run engine, report stage, write result to cache keyed by `owner/repo@sha`
     - _Requirements: 1.1, 1.5, 1.6_
   - [x] 10.2 `POST /api/analyze` (validation, SHA lookup, cache check, enqueue) and `GET /api/jobs/:id`
     - _Requirements: 1.1, 1.2, 1.5, 1.6_
