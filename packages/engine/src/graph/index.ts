@@ -1,0 +1,11 @@
+export { collectSourceFiles, MAX_SOURCE_FILES, EXCLUDED_DIRS, OUTPUT_DIRS, SOURCE_EXTENSIONS } from "./collect.js";
+export type { CollectError } from "./collect.js";
+export { parseModule } from "./parse.js";
+export type { ParsedModule, ExportInfo, ImportInfo } from "./parse.js";
+export { entryReason } from "./entries.js";
+export { FileIndex, PackageIndex, loadPackages, resolvePackageEntries, mapTargetToSource } from "./packages.js";
+export type { PackageInfo } from "./packages.js";
+export { createResolver } from "./resolve.js";
+export type { Resolver, Resolution } from "./resolve.js";
+export { findGhosts } from "./ghosts.js";
+export type { FindGhostsOptions, GhostAnalysis, GhostFinding } from "./ghosts.js";

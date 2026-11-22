@@ -115,10 +115,12 @@ export const arbModuleGraph = (): fc.Arbitrary<{
 
           if (targetExports.length === 0) continue;
 
-          // Filter export indices to only those that exist
-          const validExports = spec.exportIndices
-            .filter((idx) => idx < targetExports.length)
-            .map((idx) => targetExports[idx]);
+          // Filter export indices to only those that exist, and deduplicate
+          const validExports = [...new Set(
+            spec.exportIndices
+              .filter((idx) => idx < targetExports.length)
+              .map((idx) => targetExports[idx])
+          )];
 
           if (validExports.length === 0) continue;
 

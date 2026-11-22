@@ -13,20 +13,20 @@
   - [x] 2.3 Write fast-check arbitraries for random module graphs and commit histories
     - _Requirements: 2.2, 3.1_
 
-- [ ] 3. Import graph and ghosts
-  - [ ] 3.1 Collect source files with exclusions and enforce the 5,000-file limit and JS/TS check
+- [x] 3. Import graph and ghosts
+  - [x] 3.1 Collect source files with exclusions and enforce the 5,000-file limit and JS/TS check
     - _Requirements: 1.3, 1.4, 2.1_
-  - [ ] 3.2 Resolve imports with `ts.resolveModuleName` using every tsconfig's paths/baseUrl
+  - [x] 3.2 Resolve imports with `ts.resolveModuleName` using every tsconfig's paths/baseUrl
     - _Requirements: 2.1_
-  - [ ] 3.3 Extract exports, import edges, namespace/star imports, re-exports and dynamic imports
+  - [x] 3.3 Extract exports, import edges, namespace/star imports, re-exports and dynamic imports
     - _Requirements: 2.2, 2.3_
-  - [ ] 3.4 Implement entry-point rules from the safe-deletion steering file
+  - [x] 3.4 Implement entry-point rules from the safe-deletion steering file
     - _Requirements: 2.4_
-  - [ ] 3.5 Detect ghost exports and unused files; compute `deadLines` and `lastModified`
+  - [x] 3.5 Detect ghost exports and unused files; compute `deadLines` and `lastModified`
     - _Requirements: 2.2, 2.3, 2.6_
-  - [ ] 3.6 Apply confidence downgrade rules
+  - [x] 3.6 Apply confidence downgrade rules
     - _Requirements: 2.5_
-  - [ ]* 3.7 Property tests for Properties 1, 2 and 3
+  - [x]* 3.7 Property tests for Properties 1, 2 and 3
     - _Requirements: 2.2, 2.3, 2.4, 2.5_
 
 - [ ] 4. Git history: haunted and cursed

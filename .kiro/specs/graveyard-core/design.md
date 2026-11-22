@@ -58,16 +58,20 @@ export function analyze(opts: {
 `now` is injected so date-based rules are deterministic in tests.
 
 #### Graph module: dead code
-1. Collect source files: `**/*.{ts,tsx,js,jsx,mjs,cjs}` excluding `node_modules`, `dist`, `build`, `.next`, `coverage`.
-2. Load every `tsconfig*.json` found and use `ts.resolveModuleName` with its `compilerOptions` (paths, baseUrl) to resolve each import specifier to a file in the repo. Unresolved and external specifiers are ignored.
+1. Collect source files: `**/*.{ts,tsx,js,jsx,mjs,cjs,mts,cts}` excluding `node_modules` and tool caches (`.next`, `.turbo`, ...). In a git checkout only tracked files count. Files in `dist`, `build`, `out`, `vendor`, `coverage` are read as importers but never reported.
+2. Resolve each import specifier to a file in the repo: relative paths (with `.js` -> `.ts` and index lookup), workspace package names (through `main` / `exports`, mapped from build output back to source), `tsconfig*.json` / `jsconfig.json` `paths` and `baseUrl` through `ts.resolveModuleName`, then common bundler aliases (`@/`, `~/`). External specifiers are ignored.
 3. Parse each file with `ts.createSourceFile` (no type checker, for speed) and record:
-   - its exports (named, default, `export =`, re-exports);
-   - its imports as edges `(fromFile -> toFile, names[])`, where `import * as ns` and `export * from` mark **all** of the target's exports as used (conservative);
-   - dynamic `import()` / `require()` calls: literal arguments become edges for all exports; non-literal arguments set a repo-wide `hasDynamicLoading` flag.
-4. Entry points come from the safe-deletion steering rules.
-5. A file is reachable if there is a path from an entry point. A ghost export is an export of any file whose name is never used by an incoming edge and which is not exported from an entry point. An unused-file ghost is a non-entry file with no incoming edges.
-6. Confidence follows the safe-deletion downgrade rules.
-7. `deadLines` is the line span of the declaration (or of the whole file).
+   - its exports (named, default, re-exports) with the local binding, line span, whether the binding is referenced elsewhere in the file, decorators and `@public` tags;
+   - its imports as edges `(fromFile -> toFile, names[])`, where `import * as ns` marks **all** of the target's exports as used (conservative);
+   - re-exports (`export { a as b } from`, `export * from`), kept as links so that usage of the barrel's name is followed to the original declaration;
+   - dynamic `import()` / `require()` calls: literal arguments become edges for all exports; non-literal arguments are recorded with their static directory prefix, if any;
+   - path-like strings, `import.meta.glob` patterns and `require.context` directories.
+4. Imports from `.vue`, `.svelte`, `.astro`, `.mdx` and `.html` files are read with a regular expression and mark all exports of the target as used. Path mentions in config files (`*.json`, `*.yml`, `Dockerfile`, ...) are collected for the downgrade rules.
+5. Entry points come from the safe-deletion steering rules. Every export of an entry point is used.
+6. A ghost export is an export whose name is never used by an incoming edge (directly or through a barrel), which is not exported from an entry point, and whose binding is not referenced inside its own file. An unused-file ghost is a non-entry file with no incoming edges.
+7. Confidence follows the safe-deletion downgrade rules. A non-literal dynamic load in product code downgrades its package (or only the directory of its static prefix); it never raises confidence.
+8. `deadLines` is the line span of the declaration including its doc comment (or of the whole file).
+9. A file that fails to parse is skipped with a warning and its exports are treated as used.
 
 #### History module: haunted and cursed
 - One pass over `git log --no-merges --numstat --format=%x1e%H%x1f%aE%x1f%aN%x1f%aI%x1f%s` produces commit records with per-file added/deleted line counts.
