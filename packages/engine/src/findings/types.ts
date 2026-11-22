@@ -46,7 +46,20 @@ export interface AnalysisResult {
 
 export type Stage = "cloning" | "graph" | "history" | "branches" | "scoring";
 
-export interface AnalyzeError {
-  message: string;
-  code: string;
+export type Result<T, E> = { ok: true; value: T } | { ok: false; error: E };
+
+export function ok<T, E>(value: T): Result<T, E> {
+  return { ok: true, value };
 }
+
+export function err<T, E>(error: E): Result<T, E> {
+  return { ok: false, error };
+}
+
+export type AnalyzeError =
+  | { kind: "invalid-repo"; message: string }
+  | { kind: "not-found"; message: string }
+  | { kind: "too-large"; message: string }
+  | { kind: "no-js-ts"; message: string }
+  | { kind: "clone-timeout"; message: string }
+  | { kind: "internal"; message: string };

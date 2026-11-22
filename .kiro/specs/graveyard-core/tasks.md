@@ -5,13 +5,12 @@
   - Configure TypeScript strict, ESLint, Prettier, Vitest and fast-check at the root
   - Add CI workflow running lint, typecheck and tests
   - _Requirements: 9.1_
-
-- [ ] 2. Engine types and fixture builder
-  - [ ] 2.1 Define `Finding`, `AnalysisResult`, `Stage`, `Result` types in `packages/engine/src/findings/types.ts`
+- [x] 2. Engine types and fixture builder
+  - [x] 2.1 Define `Finding`, `AnalysisResult`, `Stage`, `Result` types in `packages/engine/src/findings/types.ts`
     - _Requirements: 2.6, 3.3, 4.4, 5.3_
-  - [ ] 2.2 Write `test/fixtures/build.ts` that creates synthetic repos (files + git history with controllable authors, dates, messages and renames) in a temp dir
+  - [x] 2.2 Write `test/fixtures/build.ts` that creates synthetic repos (files + git history with controllable authors, dates, messages and renames) in a temp dir
     - _Requirements: 10.1_
-  - [ ] 2.3 Write fast-check arbitraries for random module graphs and commit histories
+  - [x] 2.3 Write fast-check arbitraries for random module graphs and commit histories
     - _Requirements: 2.2, 3.1_
 
 - [ ] 3. Import graph and ghosts

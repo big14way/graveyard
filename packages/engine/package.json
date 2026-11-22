@@ -9,5 +9,8 @@
   },
   "devDependencies": {
     "fast-check": "^3.23.0"
+  },
+  "dependencies": {
+    "execa": "^10.2.1"
   }
 }

@@ -15,6 +15,15 @@ export default [
         ecmaVersion: 2022,
         sourceType: "module",
       },
+      globals: {
+        process: "readonly",
+        console: "readonly",
+        Buffer: "readonly",
+        setTimeout: "readonly",
+        setInterval: "readonly",
+        clearTimeout: "readonly",
+        clearInterval: "readonly",
+      },
     },
     plugins: {
       "@typescript-eslint": typescript,

@@ -1,78 +1,35 @@
 import { expect, test } from "vitest";
-import type { Finding, AnalysisResult, Stage, Confidence } from "../src/findings";
+import { ok, err, type Result, type AnalyzeError } from "../src/findings";
 
-test("Finding union type has correct kinds", () => {
-  const ghostFinding: Finding = {
-    kind: "ghost",
-    subtype: "export",
-    path: "src/index.ts",
-    line: 1,
-    symbol: "unusedExport",
-    lastModified: "2024-01-01T00:00:00Z",
-    reason: "Never imported",
-    confidence: "certain",
-    deadLines: 5,
-  };
-
-  const hauntedFinding: Finding = {
-    kind: "haunted",
-    path: "src/old.ts",
-    owner: "dev@example.com",
-    ownerShare: 0.95,
-    ownerLastCommit: "2023-01-01T00:00:00Z",
-    totalLines: 200,
-  };
-
-  const cursedFinding: Finding = {
-    kind: "cursed",
-    path: "src/hot.ts",
-    changeCount: 50,
-    bugFixCount: 5,
-    recentFixes: ["fix: bug #123", "fix: bug #456"],
-  };
-
-  const graveFinding: Finding = {
-    kind: "grave",
-    branch: "feature/old",
-    lastCommit: "abc123",
-    lastAuthor: "dev@example.com",
-    behindBy: 10,
-  };
-
-  expect(ghostFinding.kind).toBe("ghost");
-  expect(hauntedFinding.kind).toBe("haunted");
-  expect(cursedFinding.kind).toBe("cursed");
-  expect(graveFinding.kind).toBe("grave");
+test("ok() creates a success result", () => {
+  const result = ok<string, Error>("success");
+  expect(result).toEqual({ ok: true, value: "success" });
 });
 
-test("AnalysisResult has correct structure", () => {
-  const result: AnalysisResult = {
-    repo: "owner/repo",
-    sha: "abc123def456",
-    analyzedAt: "2024-01-01T00:00:00Z",
-    findings: [],
-    summary: {
-      ghosts: 0,
-      haunted: 0,
-      cursed: 0,
-      graves: 0,
-      deadLines: 0,
-    },
-    warnings: [],
-  };
-
-  expect(result.repo).toBe("owner/repo");
-  expect(result.sha).toBe("abc123def456");
-  expect(result.analyzedAt).toBe("2024-01-01T00:00:00Z");
-  expect(result.findings).toEqual([]);
+test("err() creates an error result", () => {
+  const result = err<string, Error>(new Error("failed"));
+  expect(result).toEqual({ ok: false, error: new Error("failed") });
 });
 
-test("Stage type has correct values", () => {
-  const stages: Stage[] = ["cloning", "graph", "history", "branches", "scoring"];
-  expect(stages).toHaveLength(5);
+test("Result type alias works correctly", () => {
+  const success: Result<string, Error> = { ok: true, value: "ok" };
+  const failure: Result<string, Error> = { ok: false, error: new Error("ko") };
+  expect(success.ok).toBe(true);
+  expect(failure.ok).toBe(false);
 });
 
-test("Confidence type has correct values", () => {
-  const confidences: Confidence[] = ["certain", "uncertain"];
-  expect(confidences).toHaveLength(2);
+test("AnalyzeError discriminated union has all kinds", () => {
+  const invalidRepo: AnalyzeError = { kind: "invalid-repo", message: "bad" };
+  const notFound: AnalyzeError = { kind: "not-found", message: "missing" };
+  const tooLarge: AnalyzeError = { kind: "too-large", message: "big" };
+  const noJsTs: AnalyzeError = { kind: "no-js-ts", message: "wrong" };
+  const cloneTimeout: AnalyzeError = { kind: "clone-timeout", message: "slow" };
+  const internal: AnalyzeError = { kind: "internal", message: "broken" };
+
+  expect(invalidRepo.kind).toBe("invalid-repo");
+  expect(notFound.kind).toBe("not-found");
+  expect(tooLarge.kind).toBe("too-large");
+  expect(noJsTs.kind).toBe("no-js-ts");
+  expect(cloneTimeout.kind).toBe("clone-timeout");
+  expect(internal.kind).toBe("internal");
 });
