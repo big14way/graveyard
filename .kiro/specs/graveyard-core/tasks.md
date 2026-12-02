@@ -81,10 +81,10 @@
   - [x] 11.5 Boring mode table with sorting and JSON/CSV export
     - _Requirements: 7.1, 7.2, 7.3_
 
-- [ ] 12. Exorcism
-  - [ ] 12.1 `buildPatch` with refusal of uncertain ghosts
+- [x] 12. Exorcism
+  - [x] 12.1 `buildPatch` with refusal of uncertain ghosts
     - _Requirements: 8.1, 8.2_
-  - [ ]* 12.2 Property test for Property 4
+  - [x]* 12.2 Property test for Property 4
     - _Requirements: 8.2_
   - [x] 12.3 GitHub OAuth sign-in with session-only token
     - _Requirements: 8.6_

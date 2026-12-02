@@ -2,7 +2,7 @@
 
 **Your repo, haunted by its own code.** Paste a GitHub repository and walk through a pixel-art graveyard where every ghost is real dead code, every haunted house is a file only one person understands, every cursed tombstone is a file that keeps breaking, and every grave is an abandoned branch. Click a ghost to see the evidence. Click **Exorcise** and Graveyard opens a pull request that removes it, and only marks it ready once your own CI passes.
 
-> Built for Kiroween 2026 with [Kiro](https://kiro.dev). Status: in development.
+> Built for Kiroween 2026 with [Kiro](https://kiro.dev). Live at **https://graveyardhq.vercel.app**.
 
 ## What it finds
 
