@@ -115,7 +115,7 @@ jobs:
 
 ## How Kiro was used
 
-Graveyard started as a Kiro spec, and the spec is what the code is tested against.
+Graveyard started as a spec in Kiro's format, and the spec is what the code is tested against. Kiro CLI then built from it.
 
 - **Spec** ([`.kiro/specs/graveyard-core`](.kiro/specs/graveyard-core)): requirements in EARS form, a design with eight correctness properties, and a task list. Each property became a property-based test with fast-check, tagged with its number.
 - **Steering** ([`.kiro/steering`](.kiro/steering)): five files. `safe-deletion.md` is loaded only when detection or exorcism code is open, and is the rule set the ghost detector implements line by line. `accuracy.md` defines how precision is measured.
@@ -123,7 +123,7 @@ Graveyard started as a Kiro spec, and the spec is what the code is tested agains
 - **MCP** ([`.kiro/settings/mcp.json`](.kiro/settings/mcp.json)): GitHub and Context7 servers are configured.
 - **Kiro CLI** wrote the monorepo setup (task 1), the engine types, fixture builder and generators (task 2), and the first versions of the import graph (task 3) and the exorcism patch builder (task 12). Those two drafts are kept on the branches `kiro/task-3-wip` and `kiro/task-12-wip`.
 
-**What was not written by Kiro.** The free Kiro plan's 50 monthly credits ran out twice during the build. The rest of the code, and the rewrites of the two drafts after review, were written with Claude Code against the same Kiro spec, steering rules and correctness properties. The dated log of who wrote what is in [docs/kiro-usage.md](docs/kiro-usage.md).
+**What was not written by Kiro.** The spec, steering files and hooks themselves were drafted with Claude Code, in Kiro's formats, before the first Kiro run. The free Kiro plan's 50 monthly credits ran out twice during the build, so the rest of the code, and the rewrites of the two drafts after review, were also written with Claude Code, against the same spec, steering rules and correctness properties. The hooks are defined but were not exercised in the headless CLI runs. The dated log of who wrote what is in [docs/kiro-usage.md](docs/kiro-usage.md).
 
 Without the spec there would be no definition of "safe to delete" to test against: the certain/uncertain rule, the eight properties and the accuracy bar all come from it.
 
