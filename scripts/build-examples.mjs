@@ -15,6 +15,7 @@ const EXAMPLES = [
   { slug: "dubinc/dub", blurb: "Link management, large Next.js app" },
   { slug: "trpc/trpc", blurb: "Type-safe API library" },
   { slug: "vercel/commerce", blurb: "Next.js storefront template" },
+  { slug: "big14way/graveyard", blurb: "Graveyard itself" },
 ];
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));

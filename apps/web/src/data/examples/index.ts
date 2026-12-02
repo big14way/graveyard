@@ -4,6 +4,7 @@ import documenso_documenso from "./documenso__documenso.json";
 import dubinc_dub from "./dubinc__dub.json";
 import trpc_trpc from "./trpc__trpc.json";
 import vercel_commerce from "./vercel__commerce.json";
+import big14way_graveyard from "./big14way__graveyard.json";
 
 /**
  * Pre-computed results for the example repositories on the home page, so they open instantly.
@@ -15,6 +16,7 @@ export const EXAMPLES: Record<string, AnalysisResult> = {
   "dubinc/dub": dubinc_dub as unknown as AnalysisResult,
   "trpc/trpc": trpc_trpc as unknown as AnalysisResult,
   "vercel/commerce": vercel_commerce as unknown as AnalysisResult,
+  "big14way/graveyard": big14way_graveyard as unknown as AnalysisResult,
 };
 
 export const EXAMPLE_LIST: Array<{ slug: string; blurb: string }> = [
@@ -37,5 +39,9 @@ export const EXAMPLE_LIST: Array<{ slug: string; blurb: string }> = [
   {
     slug: "vercel/commerce",
     blurb: "Next.js storefront template",
+  },
+  {
+    slug: "big14way/graveyard",
+    blurb: "Graveyard itself",
   },
 ];
