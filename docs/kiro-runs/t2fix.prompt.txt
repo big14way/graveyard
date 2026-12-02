@@ -1,0 +1,15 @@
+Code review of task 2 found these defects. Fix them exactly; they are blocking.
+
+1) packages/engine/test/fixtures/build.ts: when spec.commits is undefined OR empty, files must be written and committed in one "Initial commit" (currently undefined commits leaves files uncommitted). When commits are given, the initial spec.files go into a first "Initial commit" made before applying spec.commits. Use fs.mkdir({recursive:true}) and fs.rename instead of spawning mkdir/mv, and use `git mv` for renames. Add a test for commits undefined (git log has 1 commit).
+
+2) packages/engine/test/arbitraries.ts: rewrite arbModuleGraph so it is a correct ground-truth generator. No Math.random anywhere: all randomness must come from fast-check so runs are reproducible and shrinkable.
+   - n modules (1..15): paths src/m{i}.ts.
+   - module i has k_i exports (0..4) named m{i}_e{j} (valid identifiers, unique).
+   - for each module i, choose with fast-check a subset of other modules' exports to import; group by target module; spec is a relative specifier "./m{t}" (no extension).
+   - entries: a fast-check-chosen non-empty subset of module paths marked as entry points (returned as `entries: string[]`).
+   - return { modules: Record<path, { exports: string[]; imports: Record<string /*target path*/, string[]> }>, entries: string[], usedExports: Record<path, string[]> } where usedExports[target] = exact union of names imported from target by any module (ground truth; do not add entry exports).
+   - toFiles(graph): for each module emit `import { a, b } from "./mT";` lines, then `export const NAME = 1;` per export, and a line `void [a, b];` referencing every imported name so imports are not unused. Do NOT also emit `export { ... }` (that duplicates declarations). Output must be valid TypeScript.
+   - arbHistory(now: Date) (now required): use fc.constantFrom for messages (include both bug-fix messages matching /\b(fix|fixes|fixed|bug|hotfix|revert|regression)\b/i and non-matching ones like "feat: add search", "docs: update readme", "chore: bump deps", "prefix: rename module" (must NOT match), fc.integer for day offsets 0..730 subtracted from now, fc.constantFrom over a pool of paths src/f0.ts..src/f9.ts, authors from a pool generated with names a0..a5 and emails a{i}@example.com. Return commits sorted by date ascending, each { message, author, date, path }.
+   - Keep the test that rendered graphs transpile with ts.transpileModule without diagnostics (use reportDiagnostics: true and assert none), and add a test that for sampled graphs usedExports matches a recomputation from the imports.
+
+Run pnpm lint, pnpm typecheck, pnpm test until all pass. Append (never rewrite) one 2026-11-22 line to docs/kiro-usage.md describing the fix. Do not commit.

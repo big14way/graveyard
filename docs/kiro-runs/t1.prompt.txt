@@ -1,0 +1,12 @@
+Implement task 1 of the spec in .kiro/specs/graveyard-core/tasks.md ("Set up the monorepo"). Follow every steering file in .kiro/steering/.
+
+Exact requirements:
+- pnpm workspace (pnpm-workspace.yaml) with packages/engine (@graveyard/engine), packages/cli (@graveyard/cli), packages/action (@graveyard/action), apps/web (@graveyard/web). For apps/web create only a package.json placeholder for now (Next.js comes in task 11).
+- Root package.json: private, "packageManager": "pnpm@10.33.0", engines node >=22, scripts: lint, typecheck (tsc -b), test (vitest run), format.
+- tsconfig.base.json with strict true, noUncheckedIndexedAccess true, module NodeNext, moduleResolution NodeNext, target ES2022, declaration true, composite true. Root tsconfig.json with project references to engine, cli, action.
+- Each package: package.json ("type": "module"), tsconfig.json extending the base with rootDir src and outDir dist, src/index.ts with a minimal export, and one passing Vitest test in test/.
+- ESLint flat config (eslint.config.js) with typescript-eslint recommended; Prettier config.
+- Root vitest.config.ts using projects for each package. Add fast-check as a dev dependency of packages/engine.
+- .github/workflows/ci.yml: on push and pull_request, pnpm install --frozen-lockfile, lint, typecheck, test, on Node 22.
+- Run pnpm install, then pnpm lint, pnpm typecheck and pnpm test, and fix anything that fails until all three pass.
+- Tick task 1 in tasks.md when done. Do not modify anything else in .kiro/. Do not commit.

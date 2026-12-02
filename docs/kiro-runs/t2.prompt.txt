@@ -1,0 +1,21 @@
+Implement task 2 (2.1, 2.2, 2.3) of .kiro/specs/graveyard-core/tasks.md. Follow .kiro/steering/ and the design in .kiro/specs/graveyard-core/design.md exactly.
+
+2.1 packages/engine/src/findings/types.ts: export Confidence, Finding (the discriminated union exactly as in design.md), AnalysisResult, Stage, and a generic Result<T, E> = { ok: true; value: T } | { ok: false; error: E } with helpers ok() and err(). Also AnalyzeError as a discriminated union with kinds: 'invalid-repo', 'not-found', 'too-large', 'no-js-ts', 'clone-timeout', 'internal' each carrying a message. Re-export everything from packages/engine/src/index.ts.
+
+2.2 packages/engine/test/fixtures/build.ts: export async function buildFixtureRepo(spec): Promise<{ dir: string; cleanup(): Promise<void> }> where spec = { files: Record<string,string>; commits?: Array<{ message: string; author: { name: string; email: string }; date: string /* ISO */; changes: Record<string, string | null> /* null deletes */; renames?: Record<string,string> }> }.
+- Create a temp dir with fs.mkdtemp, git init -b main, set user config locally, write files and make an initial commit if commits is empty or absent; otherwise apply each commit in order (renames via `git mv`), committing with GIT_AUTHOR_DATE/GIT_COMMITTER_DATE and --author set from the spec.
+- Use execa with argument arrays only (add execa as a dependency of engine). Never build shell strings.
+- Add unit tests proving: files exist, commit count matches, author/date are as specified, a rename is followed by `git log --follow`.
+
+2.3 packages/engine/test/arbitraries.ts: fast-check arbitraries:
+- arbModuleGraph(): random set of 1-15 modules (paths like src/m0.ts), each with 0-4 named exports (unique names like m0_e1), and random import edges importing a subset of another module's exports via relative specifiers; also returns the ground truth set of used exports. Provide toFiles(graph) producing valid TypeScript source text for each file.
+- arbHistory(): random list of 1-40 commits over 1-6 authors with dates spread over the last 24 months relative to a fixed now, touching paths from a pool of 1-10 files, with messages that sometimes match the bug-fix regex from requirements.md glossary.
+- Add a small test that sampled graphs render to TypeScript that compiles with `ts.transpileModule` without diagnostics.
+
+Run pnpm lint, pnpm typecheck, pnpm test and fix until all pass. Tick 2.1, 2.2, 2.3 and task 2 in tasks.md. Do not change other .kiro files. Do not commit.
+
+Also fix these review findings from task 1 first:
+- packages/cli and packages/action have no tests: add one passing test in each test/ folder.
+- Remove "./apps/web" from the vitest projects list until the web app exists (task 11).
+- Make sure tsc -b writes .tsbuildinfo into each package's dist/ (set tsBuildInfoFile to dist/tsconfig.tsbuildinfo) so nothing is emitted into src folders.
+- In docs/kiro-usage.md only APPEND lines; the year is 2026; never rewrite existing lines.

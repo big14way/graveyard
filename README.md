@@ -110,6 +110,7 @@ jobs:
 - **The hosted analysis worker is on a paid machine that may be switched off after December 7, 2026.** If it is, pasting a new repository on the hosted site answers "the analysis worker is waking up or unreachable"; the saved examples (Graveyard's own page among them) keep working, and the same analysis runs locally with the steps above.
 - **Exorcise refuses what it cannot remove safely**: namespaces, destructured declarations, and anything still referenced in its own file. It never removes an `uncertain` ghost.
 - **A helper that only dead code used is not removed in the same pull request.** It shows up as a new ghost on the next analysis.
+- **A path mentioned in any JSON or config file lowers a ghost to `uncertain`.** That rule is deliberately broad, and this repository now trips it on itself: the saved example of its own analysis names its two ghosts' files, so a run at the current commit reports both as `uncertain`. The saved example and pull request #1 are from commit `df6994f`, before that file existed.
 - **No accounts and no history between runs.** Results are cached per commit; the GitHub token from sign-in is kept only for the browser session.
 - **Haunted houses, cursed files and graves are reported, not fixed.** Only ghosts have an action.
 
@@ -121,9 +122,9 @@ Graveyard started as a spec in Kiro's format, and the spec is what the code is t
 - **Steering** ([`.kiro/steering`](.kiro/steering)): five files. `safe-deletion.md` is loaded only when detection or exorcism code is open, and is the rule set the ghost detector implements line by line. `accuracy.md` defines how precision is measured.
 - **Hooks** ([`.kiro/hooks`](.kiro/hooks)): three agent hooks are defined: check that a saved engine file still has unit and property tests, review detection changes against the safe-deletion rules, and keep `tasks.md` in step with the work.
 - **MCP** ([`.kiro/settings/mcp.json`](.kiro/settings/mcp.json)): GitHub and Context7 servers are configured.
-- **Kiro CLI** wrote the monorepo setup (task 1), the engine types, fixture builder and generators (task 2), and the first versions of the import graph (task 3) and the exorcism patch builder (task 12). Those two drafts are kept on the branches `kiro/task-3-wip` and `kiro/task-12-wip`.
+- **Kiro CLI** wrote the monorepo setup (task 1), the engine types, fixture builder and generators (task 2), and the first versions of the import graph (task 3) and the exorcism patch builder (task 12). Those two drafts are kept on the branches `kiro/task-3-wip` and `kiro/task-12-wip`, and the prompt and output of every Kiro run are in [docs/kiro-runs](docs/kiro-runs).
 
-**What was not written by Kiro.** The spec, steering files and hooks themselves were drafted with Claude Code, in Kiro's formats, before the first Kiro run. The free Kiro plan's 50 monthly credits ran out twice during the build, so the rest of the code, and the rewrites of the two drafts after review, were also written with Claude Code, against the same spec, steering rules and correctness properties. The hooks are defined but were not exercised in the headless CLI runs. The dated log of who wrote what is in [docs/kiro-usage.md](docs/kiro-usage.md).
+**What was not written by Kiro.** The spec, steering files and hooks themselves were drafted with Claude Code, in Kiro's formats, before the first Kiro run. The free Kiro plan's 50 monthly credits ran out twice during the build, so the rest of the code, and the rewrites of the two drafts after review, were also written with Claude Code, against the same spec, steering rules and correctness properties. There is no record of the hooks firing in the headless CLI runs. The dated log of who wrote what is in [docs/kiro-usage.md](docs/kiro-usage.md).
 
 Without the spec there would be no definition of "safe to delete" to test against: the certain/uncertain rule, the eight properties and the accuracy bar all come from it.
 

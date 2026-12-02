@@ -1,0 +1,30 @@
+First, a review fix from task 2: in packages/engine/test/arbitraries.ts, exportIndices can contain duplicates, producing `import { a, a }`. Deduplicate the import names per target (and keep usedExports correct). Then continue with task 3 below.
+
+Implement task 3 (3.1 to 3.7) of .kiro/specs/graveyard-core/tasks.md: the import graph and ghost detection in packages/engine/src/graph/. Follow design.md "Graph module: dead code" and .kiro/steering/safe-deletion.md exactly. Accuracy matters more than anything: a used export reported as a ghost is a critical bug.
+
+Files and APIs:
+- src/graph/collect.ts: collectSourceFiles(dir) -> Result<string[] (repo-relative, posix), AnalyzeError>. Glob **/*.{ts,tsx,js,jsx,mjs,cjs,mts,cts}; exclude node_modules, dist, build, .next, out, coverage, .git, vendor. Return err 'too-large' if > 5000 files, 'no-js-ts' if 0. Use fast-glob (add dependency).
+- src/graph/resolve.ts: createResolver(dir, files) -> (fromFile, specifier) => string | undefined. Load every tsconfig*.json / jsconfig.json found (use ts.readConfigFile + ts.parseJsonConfigFileContent, handle "extends"); for each importing file use the nearest tsconfig (closest ancestor directory) compilerOptions with ts.resolveModuleName and a ts.sys-like host. Only return targets inside the repo and in the files list (map .js specifiers to .ts sources as TS does). External packages -> undefined.
+- src/graph/parse.ts: parseModule(path, text) using ts.createSourceFile (no type checker) returning:
+  exports: Array<{ name: string /* 'default' for default */; line: number; startLine: number; endLine: number; isReExport: boolean; isTypeOnly: boolean }>
+  imports: Array<{ specifier: string; names: string[] | '*' ; typeOnly: boolean }> covering: import named/default/namespace, import type, side-effect import (names: []), export {a} from, export * from (names '*'), export * as ns from ('*'), dynamic import('literal') ('*'), require('literal') ('*'), import x = require('literal') ('*').
+  dynamicNonLiteral: boolean (import(expr) or require(expr) with non-string-literal arg).
+  stringLiterals: Set<string> of all string literal values (for reflection downgrade).
+  generated: boolean (first 5 lines contain @generated or DO NOT EDIT).
+  hasReferenceDirective targets.
+  Handle `export default`, `export =`, export declarations (function, class, const with multiple declarators, enum, interface, type), `export { a as b }`.
+- src/graph/entries.ts: isEntryPoint(path, ctx) implementing every "Never flag as dead" rule in safe-deletion.md, including package.json main/module/types/bin/exports (all string values, recursively, mapped from dist/*.js back to src when a matching source exists) for every package.json in the repo, Next.js app/ and pages/ conventions and middleware, *.config.*, *.stories.*, tests, __tests__, __mocks__, fixtures, .d.ts, generated files.
+- src/graph/ghosts.ts: findGhosts(dir, files, opts:{ lastModified(path): string }) -> Finding[] (kind 'ghost'):
+  * used names per target file = union of names imported by any importing file; '*' marks all exports of that target used; re-exports propagate usage: if file B re-exports `x` from A (export {x} from './a' or export * from './a') and B's `x` is used (or B is an entry point), then A's `x` is used. Iterate to a fixed point.
+  * every export of an entry-point file counts as used.
+  * ghost export: export not used and not in an entry file. Report line, symbol, deadLines = endLine-startLine+1, reason text naming why (e.g. "exported but never imported by any module").
+  * unused file ghost: non-entry file with no incoming edges at all (including side-effect imports); deadLines = file line count; symbol undefined.
+  * do not report individual exports of a file that is itself reported as an unused file.
+  * confidence 'uncertain' if: any file in the repo has dynamicNonLiteral; or the symbol name appears in any other file's stringLiterals; or the repo has a package.json with "exports" or "main" (library) and the file is reachable from an entry. Otherwise 'certain'.
+  * type-only exports (interfaces/types) are ghosts only if unused, same as values.
+
+Tests (packages/engine/test/graph/*.test.ts) using buildFixtureRepo:
+- unit tests for each import/export form above, tsconfig paths alias resolution, .js->.ts mapping, barrel re-export chains (used and unused), namespace import, dynamic import literal and non-literal, Next.js page not flagged, test file not flagged, package.json main not flagged, generated file not flagged, unused file detection, exports of unused file not double-reported.
+- 3.7 property tests (fast-check, 200 runs, using arbModuleGraph from test/arbitraries.ts): Property 1 (no used export is a ghost; also every truly unused export of a non-entry, reachable file IS reported), Property 2 (entry points never ghosts), Property 3 (adding a non-literal dynamic import never adds certain ghosts and never upgrades uncertain to certain). Tag each with a comment "Feature: graveyard-core, Property N".
+
+Export findGhosts and collectSourceFiles from src/index.ts. Run pnpm lint, pnpm typecheck, pnpm test and fix until all pass. Tick 3.1-3.7 and task 3. Append (never rewrite) one 2026-dated line to docs/kiro-usage.md. Do not commit.
