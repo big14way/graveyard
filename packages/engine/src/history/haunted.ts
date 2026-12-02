@@ -4,7 +4,6 @@ import type { Commit } from "./log.js";
 
 export type HauntedFinding = Extract<Finding, { kind: "haunted" }>;
 
-export const HAUNTED_MIN_SHARE = 0.8;
 export const HAUNTED_ABSENCE_DAYS = 180;
 export const HAUNTED_MIN_LINES = 20;
 const DAY_MS = 86_400_000;
