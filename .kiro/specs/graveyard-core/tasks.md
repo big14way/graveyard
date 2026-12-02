@@ -95,4 +95,4 @@
   - Diff ghosts between base and head, flag touched cursed files, upsert one marked comment
   - _Requirements: 9.2, 9.3, 9.4, 9.5_
 
-- [ ] 14. Checkpoint: full test suite, Playwright end-to-end, accuracy >= 95% on certain ghosts
+- [x] 14. Checkpoint: full test suite, Playwright end-to-end, accuracy >= 95% on certain ghosts
