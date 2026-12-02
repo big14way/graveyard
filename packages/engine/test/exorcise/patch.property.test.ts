@@ -1,162 +1,165 @@
+import { rm, writeFile } from "node:fs/promises";
+import { join } from "node:path";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { buildFixtureRepo } from "../fixtures/build.js";
 import { buildPatch } from "../../src/exorcise/patch.js";
 import { collectSourceFiles } from "../../src/graph/collect.js";
-import { findGhosts } from "../../src/graph/ghosts.js";
+import { type GhostFinding, findGhosts } from "../../src/graph/ghosts.js";
+import { parseModule } from "../../src/graph/parse.js";
+import { arbModuleGraph, toFiles } from "../arbitraries.js";
+import { tempRepo } from "../helpers.js";
 
-/**
- * Feature: graveyard-core, Property 4: Exorcism preserves the rest of the graph.
- * Validates: Requirements 8.2
- */
-describe("exorcism property tests", () => {
-  it("Property 4: Exorcism preserves the rest of the graph", async () => {
+type Graph = {
+  modules: Record<string, { exports: string[]; imports: Record<string, string[]> }>;
+  usedExports: Record<string, string[]>;
+  entries: string[];
+};
+
+const RUNS = 100;
+const id = (f: { path: string; symbol?: string }): string => (f.symbol === undefined ? f.path : `${f.path}#${f.symbol}`);
+const targetOf = (specifier: string): string => `src/${specifier.replace(/^\.\//, "")}.ts`;
+
+/** Render a generated graph as a real package whose `exports` are the generated entry points. */
+function render(graph: Graph): Record<string, string> {
+  const exportsField: Record<string, string> = {};
+  for (const entry of graph.entries) exportsField[`./${entry.replace(/^src\//, "").replace(/\.ts$/, "")}`] = `./${entry}`;
+  return { "package.json": JSON.stringify({ name: "generated", type: "module", exports: exportsField }), ...toFiles(graph) };
+}
+
+/** The graph as it should be once the ghost is gone: one export less, or one module less. */
+function without(graph: Graph, ghost: GhostFinding): Graph {
+  const modules: Graph["modules"] = {};
+  for (const [file, mod] of Object.entries(graph.modules)) {
+    if (ghost.subtype === "file" && file === ghost.path) continue;
+    const exports = file === ghost.path ? mod.exports.filter((name) => name !== ghost.symbol) : mod.exports;
+    modules[file] = { exports, imports: mod.imports };
+  }
+  return { modules, usedExports: graph.usedExports, entries: graph.entries };
+}
+
+/** The ghosts the rules in the design require for a graph, from its imports alone. */
+function expectedGhosts(graph: Graph): string[] {
+  const used = new Map<string, Set<string>>();
+  for (const mod of Object.values(graph.modules)) {
+    for (const [specifier, names] of Object.entries(mod.imports)) {
+      if (names.length === 0) continue;
+      const bucket = used.get(targetOf(specifier)) ?? new Set<string>();
+      for (const name of names) bucket.add(name);
+      used.set(targetOf(specifier), bucket);
+    }
+  }
+  const entries = new Set(graph.entries);
+  const expected: string[] = [];
+  for (const [file, mod] of Object.entries(graph.modules)) {
+    if (entries.has(file)) continue;
+    const names = used.get(file);
+    if (!names) expected.push(file);
+    else for (const name of mod.exports) if (!names.has(name)) expected.push(`${file}#${name}`);
+  }
+  return expected.sort();
+}
+
+async function ghostsIn(dir: string): Promise<GhostFinding[]> {
+  const collected = await collectSourceFiles(dir);
+  if (!collected.ok) throw new Error(collected.error.message);
+  return findGhosts(dir, collected.value).findings;
+}
+
+describe("exorcism properties", () => {
+  // Feature: graveyard-core, Property 4: Exorcism preserves the rest of the graph.
+  // Validates: Requirements 8.2
+  it("Property 4: removing a certain ghost leaves the original findings minus that ghost, and nothing unresolved", async () => {
+    let exorcised = 0;
     await fc.assert(
-      fc.asyncProperty(fc.integer({ min: 3, max: 8 }), fc.integer({ min: 1, max: 5 }), async (numModules, numExportsPerModule) => {
-        // Skip if we can't generate a valid graph with exports to remove
-        if (numExportsPerModule === 0) return;
-
-        // Generate a module graph
-        const modules: Record<string, { exports: string[]; imports: Record<string, string[]> }> = {};
-        const entries = ["src/m0.ts"];
-
-        // Create modules with exports
-        for (let i = 0; i < numModules; i++) {
-          const exports: string[] = [];
-          for (let e = 0; e < numExportsPerModule; e++) {
-            exports.push(`e${e}`);
-          }
-          modules[`src/m${i}.ts`] = { exports, imports: {} };
-        }
-
-        // Create imports: m0 imports from others
-        const usedExports: Record<string, string[]> = {};
-        for (let i = 1; i < numModules; i++) {
-          const targetModule = `src/m${i}.ts`;
-          const used: string[] = [];
-          // Import some exports from each module
-          for (let e = 0; e < Math.min(numExportsPerModule, 2); e++) {
-            used.push(`e${e}`);
-          }
-          if (used.length > 0) {
-            modules["src/m0.ts"].imports[`./m${i}`] = used;
-            usedExports[targetModule] = used;
-          }
-        }
-
-        // Make sure m0 is an entry point
-        const files: Record<string, string> = {};
-        for (const [p, mod] of Object.entries(modules)) {
-          const importLines: string[] = [];
-          for (const [spec, exports] of Object.entries(mod.imports)) {
-            if (exports.length > 0) {
-              importLines.push(`import { ${exports.join(", ")} } from "${spec}";`);
-            }
-          }
-
-          const exportLines = mod.exports.map((e) => `export const ${e} = 1;`).join("\n");
-          files[p] = [importLines.join("\n"), exportLines].filter((l) => l.length > 0).join("\n\n");
-        }
-
-        // Add package.json with m0 as entry
-        files["package.json"] = JSON.stringify({
-          name: "test",
-          exports: { "./m0": "./src/m0.ts" },
-        });
-
-        const repo = await buildFixtureRepo({ files });
+      fc.asyncProperty(arbModuleGraph(), fc.nat(), async (graph, pick) => {
+        const files = render(graph);
+        const repo = await tempRepo(files);
         try {
-          // Run ghost detection
-          const collected = await collectSourceFiles(repo.dir);
-          if (!collected.ok) return; // Skip if collection fails
+          const before = await ghostsIn(repo.dir);
+          expect(before.map(id).sort()).toEqual(expectedGhosts(graph));
+          const certain = before.filter((f) => f.confidence === "certain");
+          fc.pre(certain.length > 0);
+          const ghost = certain[pick % certain.length];
+          if (!ghost) return;
 
-          const before = findGhosts(repo.dir, collected.value);
+          const built = await buildPatch(repo.dir, ghost);
+          if (!built.ok) throw new Error(`${id(ghost)}: ${built.error.kind}: ${built.error.message}`);
+          const patch = built.value;
+          exorcised++;
 
-          // Find a certain ghost (unused export in a non-entry module)
-          const certainGhosts = before.findings.filter(
-            (f) => f.kind === "ghost" && f.confidence === "certain" && f.subtype === "export",
-          );
-
-          // Skip if no certain ghosts to remove
-          if (certainGhosts.length === 0) {
-            return;
+          // The patch touches the ghost's file and nothing else, and states the old content exactly.
+          expect(patch.files.map((f) => f.path)).toEqual([ghost.path]);
+          for (const file of patch.files) {
+            expect(file.before).toBe(files[file.path]);
+            if (file.after === null) await rm(join(repo.dir, file.path));
+            else await writeFile(join(repo.dir, file.path), file.after, "utf8");
           }
 
-          const ghostToRemove = certainGhosts[0]!;
-
-          // Build and apply the patch
-          const patchResult = await buildPatch(repo.dir, ghostToRemove);
-          if (!patchResult.ok) return; // Skip if patch fails
-
-          // Apply patch to disk
-          for (const pf of patchResult.value.files) {
-            const absPath = `${repo.dir}/${pf.path}`;
-            const fs = await import("node:fs/promises");
-            if (pf.after === null) {
-              await fs.unlink(absPath);
-            } else {
-              await fs.writeFile(absPath, pf.after, "utf8");
-            }
-          }
-
-          // Run ghost detection again
-          const collectedAfter = await collectSourceFiles(repo.dir);
-          if (!collectedAfter.ok) return;
-
-          const after = findGhosts(repo.dir, collectedAfter.value);
-
-          // Assertions:
-          // 1. The exorcised ghost is gone
-          const stillExists = after.findings.some(
-            (f) => f.path === ghostToRemove.path && f.symbol === ghostToRemove.symbol,
-          );
-          expect(stillExists, "Exorcised ghost should be gone").toBe(false);
-
-          // 2. Every finding that existed before and is not the exorcised ghost still exists
-          const preservedFindings = before.findings.filter(
-            (f) => !(f.path === ghostToRemove.path && f.symbol === ghostToRemove.symbol),
-          );
-          for (const finding of preservedFindings) {
-            const stillFinds = after.findings.some(
-              (f) => f.path === finding.path && f.symbol === finding.symbol && f.confidence === finding.confidence,
+          // (1) + (2): the findings are the original ones minus the ghost; the only additions are
+          // exports and files that nothing but the deleted file imported.
+          const remaining = without(graph, ghost);
+          const after = await ghostsIn(repo.dir);
+          expect(after.map(id)).not.toContain(id(ghost));
+          expect(after.map(id).sort()).toEqual(expectedGhosts(remaining));
+          if (ghost.subtype === "export") {
+            expect(after.map(id).sort()).toEqual(
+              before
+                .map(id)
+                .filter((x) => x !== id(ghost))
+                .sort(),
             );
-            if (!stillFinds) {
-              // Skip if the file was deleted by the patch
-              const deletedFile = patchResult.value.files.some((pf) => pf.path === finding.path && pf.after === null);
-              if (!deletedFile) {
-                expect(stillFinds, `Finding ${finding.path}#${finding.symbol} should be preserved`).toBe(true);
-              }
+          }
+
+          // (3): nothing that was in use is reported now.
+          const reported = new Set(after.map(id));
+          for (const [file, mod] of Object.entries(remaining.modules)) {
+            for (const [specifier, names] of Object.entries(mod.imports)) {
+              for (const name of names) expect(reported.has(`${targetOf(specifier)}#${name}`), `${file} imports ${name}`).toBe(false);
+              if (names.length > 0) expect(reported.has(targetOf(specifier)), `${file} imports ${specifier}`).toBe(false);
             }
           }
 
-          // 3. No new findings with old symbols/paths (except in deleted files)
-          const allBeforeSymbols = new Set(
-            before.findings.map((f) => `${f.path}#${f.symbol ?? ""}`),
-          );
-          for (const finding of after.findings) {
-            const key = `${finding.path}#${finding.symbol ?? ""}`;
-            // New findings are OK as long as the file wasn't deleted
-            const wasDeleted = patchResult.value.files.some((pf) => pf.path === finding.path && pf.after === null);
-            if (!wasDeleted) {
-              // Check parsing didn't break - files should still parse
-              if (finding.path !== ghostToRemove.path) {
-                const { parseModule } = await import("../../src/graph/parse.js");
-                const fs = await import("node:fs/promises");
-                try {
-                  const text = await fs.readFile(`${repo.dir}/${finding.path}`, "utf8");
-                  const parsed = parseModule(finding.path, text);
-                  expect(parsed.hasParseErrors, `File ${finding.path} should still parse`).toBe(false);
-                } catch {
-                  // File might not exist, that's OK for deleted files
-                }
-              }
+          // (4): every remaining file still parses, and every import still finds its export.
+          const exportsOf = new Map<string, Set<string>>();
+          for (const file of Object.keys(remaining.modules)) {
+            const text = patch.files.find((f) => f.path === file)?.after ?? files[file] ?? "";
+            const parsed = parseModule(file, text);
+            expect(parsed.hasParseErrors, `${file} parses`).toBe(false);
+            exportsOf.set(file, new Set(parsed.exports.map((e) => e.name)));
+          }
+          for (const [file, mod] of Object.entries(remaining.modules)) {
+            for (const [specifier, names] of Object.entries(mod.imports)) {
+              for (const name of names)
+                expect(exportsOf.get(targetOf(specifier))?.has(name), `${file}: ${name} from ${specifier}`).toBe(true);
             }
           }
         } finally {
           await repo.cleanup();
         }
       }),
-      { numRuns: 50 },
+      { numRuns: RUNS },
     );
+    expect(exorcised).toBeGreaterThanOrEqual(RUNS);
   }, 180_000);
+
+  // Validates: Requirements 8.1
+  it("an uncertain ghost is never patched", async () => {
+    await fc.assert(
+      fc.asyncProperty(arbModuleGraph(), fc.nat(), async (graph, pick) => {
+        const repo = await tempRepo(render(graph));
+        try {
+          const ghosts = await ghostsIn(repo.dir);
+          fc.pre(ghosts.length > 0);
+          const ghost = ghosts[pick % ghosts.length];
+          if (!ghost) return;
+          const built = await buildPatch(repo.dir, { ...ghost, confidence: "uncertain" });
+          expect(built.ok).toBe(false);
+          if (!built.ok) expect(built.error.kind).toBe("uncertain");
+        } finally {
+          await repo.cleanup();
+        }
+      }),
+      { numRuns: 25 },
+    );
+  }, 60_000);
 });
