@@ -68,6 +68,8 @@ pnpm --filter @graveyard/web build
 pnpm --filter @graveyard/web start     # http://localhost:3000
 ```
 
+If port 3000 is taken, use `PORT=3101 pnpm --filter @graveyard/web start`. Results are cached per commit in the system temp folder; set `GRAVEYARD_DATA_DIR` to an empty folder for a clean run.
+
 Type `sindresorhus/ky` and press **Raise the dead**. You should see the stages (cloning, import graph, git history, branches, scoring) and then a small graveyard, in under a minute.
 
 **On every pull request**
